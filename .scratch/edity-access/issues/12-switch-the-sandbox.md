@@ -3,7 +3,7 @@
 Status: ready-for-agent
 Repo: RMYPG/platform
 Milestone: First release
-Blocked by: 05, 06, 08, 10, 11
+Blocked by: 05, 06, 08, 10, 11, 14
 Covers: stories 1, 2, 10, 18, 20 (see the [spec](../spec.md))
 
 ## What to build
