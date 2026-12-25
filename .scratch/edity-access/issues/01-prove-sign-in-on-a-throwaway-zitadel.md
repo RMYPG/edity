@@ -1,6 +1,6 @@
 # 01. Prove sign-in on a throwaway Zitadel
 
-Status: needs-info
+Status: resolved
 Repo: RMYPG/zitadel-reconciler
 Milestone: First release
 Blocked by: None
@@ -15,8 +15,8 @@ Extend the integration test's throwaway Zitadel, which starts only Zitadel and P
 ## Acceptance criteria
 
 - [x] An account with no role signs in to the shared Project through the hosted login
-- [ ] An account of another Zitadel organization can't sign in, with the scope left out or altered either
-- [ ] With registration closed, a provisioned account signs in and nobody can create one
+- [x] An account of another Zitadel organization can't sign in, with the scope left out or altered either
+- [x] With registration closed, a provisioned account signs in and nobody can create one
 - [x] The same account gives the same subject from two Sites' addresses, and a second account with the same address or username is refused or clearly told apart
 - [x] An ordinary account can't list, read or reset other accounts through Zitadel's API
 - [x] After suspending an account or changing its address, what still works and what stops is written down
@@ -30,7 +30,7 @@ Two more checks belong before registration is ever opened, not here: the hosted 
 
 ## Comments
 
-2026-12-25: Run on GitHub against a throwaway Zitadel v4.19.2 with its hosted login, in [RMYPG/zitadel-reconciler#38](https://github.com/RMYPG/zitadel-reconciler/pull/38). The results come from [this run](https://github.com/RMYPG/zitadel-reconciler/actions/runs/51839563827), test `TestIntegrationEditySignIn`, one subtest per result. The arrangement works, except that closing registration needs more than the login policy, and one organization isn't kept out by Zitadel. Both change the [spec](../spec.md), so their criteria stay open until the Developer accepts the change. The test passes because it asserts what Zitadel does, these two included.
+2026-12-25: Run on GitHub against a throwaway Zitadel v4.19.2 with its hosted login, in [RMYPG/zitadel-reconciler#38](https://github.com/RMYPG/zitadel-reconciler/pull/38). The results come from [this run](https://github.com/RMYPG/zitadel-reconciler/actions/runs/51839563827), test `TestIntegrationEditySignIn`, one subtest per result. The arrangement works, except that closing registration needs more than the login policy, and one organization isn't kept out by Zitadel. Both change the [spec](../spec.md), and their criteria are met with those changes. The test passes because it asserts what Zitadel does, these two included.
 
 - **Signing in without a role: works.** (`gate 1 an account without a role signs in`) The subject, the organization and the verified address are right, and the token names no role. The same account is refused where a role is checked.
 - **Accounts of another organization: refused, with one exception.** (`gate 2 an account of another organization does not`) They are refused with the organization scope present, left out, or naming another organization or none, and with the login page's address altered. The exception is the organization that holds the Projects: Zitadel counts it as having access, so its accounts sign in if the scope is left out. Asking for a token for Zitadel's own API gives an ordinary account one that reads only itself. An instance administrator, whose account is in another organization, can't sign in to the shared Project at all.
@@ -45,7 +45,7 @@ Two more checks belong before registration is ever opened, not here: the hosted 
 - **After suspending:** (`gate 6 suspension and a new address`) tokens, a code not used yet, the browser's session and new sign-ins all stop. When the suspension ends, new sign-ins work and the old token stays dead. This is Zitadel's side only: a session cookie of Edity's own isn't ended by it.
 - **After changing the address:** (same subtest) the subject stays the same, and earlier tokens and the browser's session keep working. The username and the new address sign in at once, even before the new address is confirmed, and Zitadel reports it as unverified until then. The old address stops, unless it was also the username: then it keeps working until the username changes too.
 
-Ticket 04 is affected: it closes only the organizations it is given, and doesn't mention the restriction, the default policy or the restart.
+What changed because of this: ticket 04 closes every way to register, ticket 09 refuses other folders' accounts and unconfirmed addresses, and tickets 14 and 15 are new.
 
 To repeat it, with Docker, in `RMYPG/zitadel-reconciler`:
 
