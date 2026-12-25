@@ -13,7 +13,9 @@ Declare, on the live Zitadel, the one organization that holds everyone's account
 ## Acceptance criteria
 
 - [ ] The controller reports the new objects ready, and the existing ones unchanged
-- [ ] The declared login policy is in force
+- [ ] Registration is closed everywhere, checked after a restart of the hosted login
+- [ ] The organization that holds the Projects has no accounts
+- [ ] Every account's username is its email address
 - [ ] The new client's settings reach the server's namespace, and nothing uses them yet
 - [ ] No alert fires, and no other application's login changes
 

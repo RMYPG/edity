@@ -14,6 +14,8 @@ Someone signs in to their Site with an account of the shared Zitadel organizatio
 
 - [ ] A Person with access signs in, edits and publishes. One without is refused at each step, with the right reason
 - [ ] An account seen for the first time, with no access, is told it has no Sites yet
+- [ ] An account of any other Zitadel organization is refused, even when Zitadel let it in
+- [ ] An account whose email address isn't confirmed is refused, and told so
 - [ ] An account is recognized by its issuer and subject only, and its name is refreshed at each login
 - [ ] Removing access stops the next request, without waiting for the session to end. A Publish already running finishes
 - [ ] A Change to a kind of Field that has no Permission is refused
