@@ -114,11 +114,13 @@ An Administrator can manage people without being able to edit anything.
 
 **Sign-in**
 
-- Everyone shares one Zitadel organization, whatever Organization they belong to in Edity. Its accounts can sign in without a role. What they may do is Edity's answer.
+- Everyone's account is in one Zitadel organization, kept for Edity's people, whatever Organization they belong to in Edity. A Zitadel organization is only a folder of accounts and has nothing to do with Edity's Organizations. Its accounts can sign in without a role. What they may do is Edity's answer.
 - A Person is found by the issuer and the subject of their account, never by email address. Their name is refreshed at each login.
 - Nobody outside the platform manages accounts in Zitadel, because someone who can manage accounts there can take over another person's.
-- The server asks for that organization at sign-in and refuses an account of any other, whatever Zitadel answered. The Zitadel organization that holds the Projects has no accounts of its own, because Zitadel would let them in (ticket 01).
-- Registration is closed in the first release. That takes four things (ticket 01): a closed login policy on every Zitadel organization that has its own, a closed default policy for the rest, the instance-wide restriction on public organization registration, and a restart of the hosted login, which otherwise keeps the old setting for about 15 minutes.
+- Only accounts of that folder enter. The server asks for it at sign-in and refuses an account of any other, whatever Zitadel answered. Zitadel keeps the Projects in another folder and would let its accounts in (ticket 01), so that one has none.
+- Nobody can use an email address that isn't theirs. People can't change their address in Zitadel themselves, because Zitadel accepts a new one before it is confirmed (ticket 01): its console and its account APIs aren't open to them (ticket 14). The Developer changes it for them, for now, and the server refuses an account whose address isn't confirmed. As a second protection the username is always the address, since Zitadel never repeats a username. The two change together.
+- People will register themselves, on the hosted login's page and nowhere else, and only into that folder. It opens together with invitations (ticket 15). A new account has no access to anything until someone gives it.
+- Until then registration is closed. That takes four things (ticket 01): a closed login policy on every Zitadel organization that has its own, a closed default policy for the rest, the instance-wide restriction on public organization registration, and a restart of the hosted login, which otherwise keeps the old setting for about 15 minutes.
 - The session cookie gets a versioned format. Old formats and unknown purposes are refused. Later kinds of visitor get cookies of their own.
 
 **Attributing a Publish**
@@ -148,13 +150,12 @@ An Administrator can manage people without being able to edit anything.
 - Working with a Collaborator. The tables and the decision already honour stories 11 and 13 to 16, but the first release offers no way to share a Site.
 - Agencies inviting themselves in, approval before publishing, access tokens, automations, teams, guests, Permissions for one page, scheduled Publishes and payment. The model allows for them. None is built.
 - "Everyone except", a Site with two Owners, and Organizations inside Organizations.
-- Opening registration.
+- Opening registration, which comes with invitations (ticket 15).
 - Editing content while the database is down. Published Sites don't depend on it.
 
 ## Further Notes
 
-- **Open questions.** Each has a default that the tickets assume: registration stays closed; an invitation may be accepted with another account once an Administrator approves; Administrators may appoint others and give themselves Permissions; after a Handover the new Owner chooses who stays.
-- **Open since ticket 01: usernames.** Unless an account's username is its email address, another account can take that address and disturb its sign-in, though never become it. Proposed: the username is the address, and both change together.
+- **Open questions.** Each has a default that the tickets assume: an invitation may be accepted with another account once an Administrator approves; Administrators may appoint others and give themselves Permissions; after a Handover the new Owner chooses who stays.
 - **Before the first real Client,** settle the address people sign in at, because passkeys are tied to it.
 - **Version two** changes when this is built: its requirement R5, trailers naming every contributor, becomes records in the database, and "any Client with the Site's role" in R4 and B1 becomes a Permission. H1's list of what the Hub reads gains the database.
-- After the first release is accepted, invitations get their own tickets here.
+- After the first release is accepted, invitations get their own tickets here. Ticket 15, opening registration, goes with them.
