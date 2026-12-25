@@ -1,0 +1,20 @@
+# 03. Let one reviewed Project admit people without a role
+
+Status: ready-for-agent
+Repo: RMYPG/zitadel-reconciler
+Milestone: First release
+Blocked by: 01
+Covers: stories 1, 5 (see the [spec](../spec.md))
+
+## What to build
+
+The controller makes every declared client refuse people without a role in its Project. Edity's shared Project needs the opposite, and only that Project. Allow it as a narrow exception that a reviewer can see in the declaration, and keep today's rule for every other Project.
+
+The project grant still limits sign-in to the shared Zitadel organization. The role that the grant needs is assigned to nobody.
+
+## Acceptance criteria
+
+- [ ] A Project declared with the exception admits an account without a role, shown against the throwaway Zitadel of ticket 01
+- [ ] Every other Project still refuses one, and existing declarations need no change
+- [ ] The exception can't be declared by accident: leaving it out keeps today's rule
+- [ ] ADR 0012 and ADR 0018 say what changes for Edity and why, and the contract with the platform is updated
