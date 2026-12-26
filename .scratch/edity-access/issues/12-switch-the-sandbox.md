@@ -22,3 +22,11 @@ Move `edity-sandbox` from the role check to Edity's own permissions, in one chan
 ## Notes
 
 The owner approves this deployment by name. The previous arrangement stays in place, unused, until ticket 13.
+
+## Comments
+
+2026-12-26: What the other tickets left for this one:
+
+- Release the new Editor and update the Site before the server switches (ticket 11).
+- The first account of the shared organization: check that its username is its email address (ticket 05).
+- The first real sign-in, publish and command against the deployed database (tickets 08, 09 and 10), and the server's own network path to it (ticket 06).
