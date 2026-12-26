@@ -19,6 +19,7 @@ import {
   publish,
   publishRequest,
   type PublishStatus,
+  type Reason,
 } from './api.js';
 import type { PageMarker } from '../editable.js';
 import { fitsDraft, setValueAt } from './content.js';
@@ -49,6 +50,12 @@ const pollEvery = 5000;
 const pollFailedEvery = 30_000;
 
 /**
+ * How often to ask about a Publish the server refuses to answer about, in ms:
+ * only someone giving the Client access back changes that.
+ */
+const pollRefusedEvery = 30_000;
+
+/**
  * A stage as the Editor shows it (P4). Deploying is the server's `released`
  * and `deploying`: the Release exists, and the Site does not run it yet.
  */
@@ -70,6 +77,8 @@ export interface Publishing {
   readonly progress: ReadonlySignal<Progress | undefined>;
   /** Whether the Publish's progress could not be read lately. */
   readonly progressUnknown: ReadonlySignal<boolean>;
+  /** Why the server last refused to say how the Publish is going. */
+  readonly progressRefused: ReadonlySignal<Reason | undefined>;
   /**
    * What the Client has to be told about their last Publish, until they
    * close it or change the Draft (P5).
@@ -106,11 +115,16 @@ export function startPublishing(
   { state, fields, lists }: Pick<Editing, 'state' | 'fields' | 'lists'>,
   stores: PublishingStores,
 ): Publishing {
-  const { draft, page, view } = state;
+  const { draft, page, view, session } = state;
   const progress = signal(stores.progress.load());
   const progressUnknown = signal(false);
+  const progressRefused = signal<Reason | undefined>(undefined);
+  // Back from logging in, a Client is told to press Publish, unless they may
+  // not.
+  const signedBackIn =
+    stores.loginReturn.take() && session.noPublishing === undefined;
   const notice = signal<PublishNotice | undefined>(
-    stores.loginReturn.take() ? { kind: 'signed-back-in' } : undefined,
+    signedBackIn ? { kind: 'signed-back-in' } : undefined,
   );
   const rejected = rejectedMarks(document);
   const pageStore = page && stores.published(page.page);
@@ -193,6 +207,7 @@ export function startPublishing(
       case 'known': {
         unreadable = 0;
         progressUnknown.value = false;
+        progressRefused.value = undefined;
         const stage = shownStage(result.stage);
         show({ ...followed, stage });
         // Live is the end. A failed Publish can still go Live.
@@ -211,7 +226,15 @@ export function startPublishing(
         return;
       case 'signed-out':
         // Back on the next page load, once logged in again.
+        progressRefused.value = undefined;
         progressUnknown.value = true;
+        return;
+      case 'refused':
+        // Access can come back, so it is asked again.
+        unreadable = 0;
+        progressUnknown.value = false;
+        progressRefused.value = result.reason;
+        follow(pollRefusedEvery);
         return;
       case 'unknown':
         // A moment's 503 is not worth a word.
@@ -239,6 +262,7 @@ export function startPublishing(
         if (result.conflicts.length > 0) conflicted(result.conflicts, true);
         unreadable = 0;
         progressUnknown.value = false;
+        progressRefused.value = undefined;
         show({
           sha: result.sha,
           version: result.version,
@@ -294,6 +318,7 @@ export function startPublishing(
   return {
     progress,
     progressUnknown,
+    progressRefused,
     notice,
     published: () => published,
     async publish() {
@@ -311,6 +336,7 @@ export function startPublishing(
     },
     closeProgress() {
       clearTimeout(timer);
+      progressRefused.value = undefined;
       show(undefined);
     },
     closeNotice() {

@@ -3,6 +3,7 @@
 import type { PublishProblem } from './api.js';
 import type { Locale } from './i18n.js';
 import type { ShownStage } from './publishing.js';
+import { refusalMessages } from './refusal-i18n.js';
 
 /** What the Client has to be told after a Publish (P5, A3). */
 export type PublishNotice =
@@ -94,6 +95,8 @@ export const publishMessages: Readonly<Record<Locale, PublishMessages>> = {
                 : `${minutes(notice.retryAfter)} minutos`;
           return `Se ha publicado demasiadas veces seguidas. Vuelve a intentarlo dentro de ${wait}. ${safe}`;
         }
+        case 'not-allowed':
+          return refusalMessages.es.publishRefused(notice.reason);
         case 'too-large':
           return 'Tu borrador es demasiado grande para publicarlo de una vez. Sigue a salvo en este navegador: avisa a quien mantiene tu web.';
         case 'site-broken':
@@ -150,6 +153,8 @@ export const publishMessages: Readonly<Record<Locale, PublishMessages>> = {
                 : `${minutes(notice.retryAfter)} minutes`;
           return `This site has been published too often lately. Try again in ${wait}. ${safe}`;
         }
+        case 'not-allowed':
+          return refusalMessages.en.publishRefused(notice.reason);
         case 'too-large':
           return 'Your draft is too big to publish in one go. It is safe in this browser: tell your developer.';
         case 'site-broken':

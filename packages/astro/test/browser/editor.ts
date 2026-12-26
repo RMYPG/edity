@@ -8,18 +8,25 @@ import {
   type Page,
   type Route,
 } from '@playwright/test';
-import type { Session } from '../../src/editor/api.js';
+import type { SessionAnswer } from '../../src/editor/api.js';
 
 export { expect };
 
-/** A Client who reads Spanish. */
-export const ana: Session = { name: 'Ana', locale: 'es', site: 'fixture' };
+/** A Client who reads Spanish, and may edit and publish. */
+export const ana: SessionAnswer = {
+  name: 'Ana',
+  locale: 'es',
+  site: 'fixture',
+  permissions: ['view', 'edit', 'publish'],
+};
 
 export interface SignInOptions {
   /** The session the server returns. Defaults to `ana`. */
-  readonly session?: Session;
+  readonly session?: SessionAnswer;
   /** The status the server answers the session call with. Defaults to 200. */
   readonly status?: number;
+  /** The body of an answer that is not a 200. Defaults to none. */
+  readonly json?: unknown;
 }
 
 interface EditorFixtures {
@@ -49,12 +56,12 @@ export const test = base.extend<EditorFixtures>({
     await use(editor.getByRole('region'));
   },
   signIn: async ({ context, page, baseURL }, use) => {
-    await use(async ({ session = ana, status = 200 } = {}) => {
+    await use(async ({ session = ana, status = 200, json } = {}) => {
       await context.addCookies([{ name: 'edity', value: '1', url: baseURL! }]);
       await page.route('**/_edity/api/session', (route) =>
         status === 200
           ? route.fulfill({ json: session })
-          : route.fulfill({ status }),
+          : route.fulfill(json === undefined ? { status } : { status, json }),
       );
     });
   },
