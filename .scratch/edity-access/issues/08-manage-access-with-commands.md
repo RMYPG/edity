@@ -1,6 +1,6 @@
 # 08. Manage access with commands
 
-Status: claimed
+Status: resolved
 Repo: RMYPG/edity-server
 Milestone: First release
 Blocked by: 07
@@ -12,13 +12,13 @@ Until there are screens, the Developer manages access with commands: give Permis
 
 ## Acceptance criteria
 
-- [ ] Each command works in one step, asks for a reason, and leaves an event with what changed
-- [ ] The last Administrator can't be removed. Only enabled People who weren't erased count as Administrators
-- [ ] Pausing and resuming leaves every Grant as it was
-- [ ] A renamed Site keeps everyone's access, is still found by its old name, and no other Site can take that name
-- [ ] An erased Person has no name or account left, and their past actions stay, without a name
-- [ ] After removing something, the command shows what access the Person still has
-- [ ] Two commands at once can't leave an Organization without an Administrator
+- [x] Each command works in one step, asks for a reason, and leaves an event with what changed
+- [x] The last Administrator can't be removed. Only enabled People who weren't erased count as Administrators
+- [x] Pausing and resuming leaves every Grant as it was
+- [x] A renamed Site keeps everyone's access, is still found by its old name, and no other Site can take that name
+- [x] An erased Person has no name or account left, and their past actions stay, without a name
+- [x] After removing something, the command shows what access the Person still has
+- [x] Two commands at once can't leave an Organization without an Administrator
 
 ## Notes
 
@@ -26,4 +26,4 @@ No access is ever changed with SQL by hand: it would leave no event and no reaso
 
 ## Comments
 
-2026-12-26: Started, beside ticket 09.
+2026-12-26: Merged in RMYPG/edity-server [#13](https://github.com/RMYPG/edity-server/pull/13). Its README lists the commands. Tests cover every criterion. None has run against the deployed database yet.
