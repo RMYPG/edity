@@ -120,7 +120,8 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   cursor: default;
   opacity: 0.45;
 }
@@ -239,6 +240,11 @@ button:focus-visible {
   transform: translateX(-50%);
 }
 
+/* With no Editor there is no bar to stay above. */
+.no-bar {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
 /* The Undo is 48 px tall, and the notices keep their gap to it. */
 .above-undo {
   bottom: calc(var(--edity-above-bar) + 54px + env(safe-area-inset-bottom));
@@ -278,7 +284,7 @@ button:focus-visible {
     color: var(--edity-text);
   }
 
-  .publish:not(:disabled):hover {
+  .publish:not(:disabled, [aria-disabled='true']):hover {
     background: var(--edity-accent-hover);
   }
 

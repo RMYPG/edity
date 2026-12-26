@@ -32,7 +32,8 @@ export function PublishProgress({ editing }: Props) {
           </li>
         ))}
       </ol>
-      {hasEnded(stage) && (
+      {/* A Publish the server won't say more about can be closed too. */}
+      {(hasEnded(stage) || publishing.progressRefused.value !== undefined) && (
         <button type="button" onClick={() => publishing.closeProgress()}>
           {t.dismiss}
         </button>
@@ -44,13 +45,14 @@ export function PublishProgress({ editing }: Props) {
 /**
  * What went wrong: the last Publish's answer, until the Client closes it or
  * changes the Draft, and, while the bar shows them, a failed Release and
- * that the progress can't be read (P5).
+ * that the progress can't be read or is refused (P5).
  */
 export function PublishNotices({ editing }: Props) {
   const { publishing, state } = editing;
   const { t } = state;
   const notice = publishing.notice.value;
   const progress = publishing.progress.value;
+  const refused = publishing.progressRefused.value;
   return (
     <>
       {progress?.stage === 'failed' && (
@@ -58,9 +60,17 @@ export function PublishNotices({ editing }: Props) {
           <span>{t.releaseFailed}</span>
         </div>
       )}
-      {progress !== undefined && publishing.progressUnknown.value && (
-        <div class="notice" role="status">
-          <span>{t.publishing.progressUnknown}</span>
+      {/* A refusal says why, and says it alone. */}
+      {progress !== undefined &&
+        refused === undefined &&
+        publishing.progressUnknown.value && (
+          <div class="notice" role="status">
+            <span>{t.publishing.progressUnknown}</span>
+          </div>
+        )}
+      {progress !== undefined && refused !== undefined && (
+        <div class="notice" role="alert">
+          <span>{t.refusals.progressRefused(refused)}</span>
         </div>
       )}
       {notice !== undefined && (
