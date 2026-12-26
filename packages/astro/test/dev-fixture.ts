@@ -23,7 +23,11 @@ export interface DevSite {
   read(file: string): Promise<string>;
   /** Changes a file of the copy while the server runs. */
   edit(file: string, edit: (text: string) => string): Promise<void>;
-  /** Waits for any content load, then stops the server and removes the copy. */
+  /**
+   * Waits for a content load that is running or queued, then stops the server
+   * and removes the copy. Astro queues a load a moment after an edit, so a
+   * test waits for what its own edit changes before it stops.
+   */
   stop(): Promise<void>;
 }
 
@@ -96,7 +100,10 @@ async function contentLoaded(): Promise<void> {
   if (layer === null) throw new Error('Astro has no content layer to wait for');
   await vi.waitFor(
     () => {
-      if (layer.loading) throw new Error('Astro is still loading content');
+      // Not `if (layer.loading)`: an Astro without it must not pass as done.
+      if (layer.loading !== false) {
+        throw new Error('Astro is still loading content');
+      }
     },
     { timeout: 30_000, interval: 50 },
   );
