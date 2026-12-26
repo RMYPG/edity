@@ -36,11 +36,11 @@ export interface paths {
         };
         /**
          * Finish logging in
-         * @description Where Zitadel sends the browser back after a login. When the Client has
-         *     the Site's role (`zitadelRole` in the Sites file), it sets the session
-         *     cookie and the `edity=1` marker and goes back to the path the login
-         *     was asked to `return` to (A1). The browser navigates here; the Editor
-         *     does not fetch it.
+         * @description Where Zitadel sends the browser back after a login. Zitadel tells who
+         *     the person is, and Edity's own database what they may do: when they
+         *     may view the Site, it sets the session cookie and the `edity=1` marker
+         *     and goes back to the path the login was asked to `return` to (A1). The
+         *     browser navigates here; the Editor does not fetch it.
          */
         readonly get: operations["finishLogin"];
         readonly put?: never;
@@ -81,9 +81,14 @@ export interface paths {
         };
         /**
          * Who is logged in
-         * @description The Client the session is for. The session cookie is `HttpOnly`, so
-         *     the Editor asks here before it starts, and removes itself on a 401
-         *     (A4).
+         * @description The Client the session is for, when they may edit the Site, and what
+         *     else they may do. The session cookie is `HttpOnly`, so the Editor asks
+         *     here before it starts, and removes itself on a 401 (A4).
+         *
+         *     Whoever may not edit gets a 403 with the reason, even if they may view
+         *     the Site or publish: the Editor has nothing to offer them but that
+         *     reason. So a 200 always means that the Editor may start, also to a
+         *     client that doesn't read `permissions`.
          */
         readonly get: operations["getSession"];
         readonly put?: never;
@@ -115,13 +120,12 @@ export interface paths {
          *     patch bump of the Site's `package.json`, which a workflow in the
          *     Site repository then cuts as a Release (V3).
          *
-         *     A session can outlive the Client's role. So once the request is
-         *     validated, and before it counts against the Site's rate limit, the
-         *     server asks Zitadel whether the session's Client still holds the
-         *     Site's role (A1). It remembers no answer, though Zitadel's list
-         *     trails its writes, so a role removed only just now can still pass.
-         *     Only a Publish asks: `GET /_edity/api/session` answers from the
-         *     session alone.
+         *     A session can outlive the Client's access, so the server asks Edity's
+         *     database at each Publish whether they may publish: once the request is
+         *     validated, before it counts against the Site's rate limit, and again
+         *     just before it commits, when it knows what kinds of Field the Changes
+         *     write. Access removed until then stops the Publish. A Publish that is
+         *     past it finishes.
          *
          *     The Release ships everything on `main`. Once it has answered, the
          *     server reports on an issue of the Site repository the commits since
@@ -175,7 +179,7 @@ export interface components {
     schemas: {
         /** @description The Client a session is for. */
         readonly Session: {
-            /** @description The Client's name in Zitadel. */
+            /** @description The Client's name, as Zitadel had it when they last logged in. */
             readonly name: string;
             /**
              * @description The Client's locale in Zitadel, such as `es` or `en-GB`, which the
@@ -185,7 +189,58 @@ export interface components {
             readonly locale: string;
             /** @description The Site's `id` in the server's Sites file, such as `edity-sandbox`. */
             readonly site: string;
+            /**
+             * @description What the Client may do on the Site now, each once. A pause leaves
+             *     out what it stops. In a session `edit` is always there.
+             *
+             *     - `view`: follow a Publish's progress.
+             *     - `edit`: edit the Site's content in the Editor.
+             *     - `publish`: publish what they edit.
+             *
+             *     A newer server may add others.
+             * @example [
+             *       "view",
+             *       "edit",
+             *       "publish"
+             *     ]
+             */
+            readonly permissions: readonly string[];
+            /**
+             * @description Why the Client may not publish, when `publish` is not among
+             *     `permissions`, and only then.
+             */
+            readonly reason?: components["schemas"]["Reason"];
         };
+        /** @description Why the Client may not do what they asked for. */
+        readonly Refusal: {
+            readonly reason: components["schemas"]["Reason"];
+        };
+        /** @description Why the Client may not edit the Site, and the language to say it in. */
+        readonly SessionRefusal: {
+            readonly reason: components["schemas"]["Reason"];
+            /** @description The Client's locale, as in `Session`. */
+            readonly locale: string;
+        };
+        /**
+         * @description The code of a reason: one of `KnownReason`, or one that a newer server
+         *     added, which a client takes as a refusal like any other.
+         */
+        readonly Reason: components["schemas"]["KnownReason"] | string;
+        /**
+         * @description The reasons this version of the server gives. When several apply, it is
+         *     the first of them:
+         *
+         *     - `paused`: a pause of the Site or of an Organization is all that stops
+         *       the Client.
+         *     - `permission_denied`: they have access to the Site, but not for this.
+         *       Also a Publish that writes a List with a kind of Field inside that no
+         *       Permission covers. A Change straight to such a Field is a 422.
+         *     - `expired`: their access ended on its date.
+         *     - `no_access`: they have none: it was removed or never given, or the
+         *       Site or the Organization is closed.
+         * @enum {string}
+         */
+        readonly KnownReason: "paused" | "permission_denied" | "expired" | "no_access";
         /** @description The Changes of a Draft on one page, as Publish sends them (P3). */
         readonly PublishRequest: {
             /**
@@ -347,7 +402,11 @@ export interface components {
         readonly Message: string;
     };
     responses: {
-        /** @description No session, or an expired one. The Client logs in again (A3). */
+        /**
+         * @description No session, or one that no longer counts: it expired, the Client was
+         *     logged out everywhere, or an earlier version of the server wrote it.
+         *     The Client logs in again (A3).
+         */
         readonly NoSession: {
             headers: {
                 readonly [name: string]: unknown;
@@ -362,6 +421,43 @@ export interface components {
          *     `Sec-Fetch-Site` says it comes from another origin (A4).
          */
         readonly ForeignOrigin: {
+            headers: {
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "text/plain": components["schemas"]["Message"];
+            };
+        };
+        /**
+         * @description The request comes from another origin, as in `ForeignOrigin`, or the
+         *     Client may not do what it asks for. Viewing the Site covers a Publish's
+         *     progress, and publishing takes a Permission of its own besides the one
+         *     to edit. The session stays, since access can come back. Nothing was
+         *     committed.
+         *
+         *     What the Client may not do is answered as JSON, with the reason. A
+         *     request from another origin, which the Editor never makes, is answered
+         *     in text.
+         */
+        readonly Refused: {
+            headers: {
+                readonly [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "no_access"
+                 *     }
+                 */
+                readonly "application/json": components["schemas"]["Refusal"];
+                readonly "text/plain": components["schemas"]["Message"];
+            };
+        };
+        /**
+         * @description Edity's database could not be reached, so whether the Client may do it
+         *     is not known for now. The session stays.
+         */
+        readonly AccessUnknown: {
             headers: {
                 readonly [name: string]: unknown;
             };
@@ -483,10 +579,25 @@ export interface operations {
                 };
             };
             /**
-             * @description The person who logged in does not have the Site's role, so is not
-             *     one of its Clients, or Zitadel gives them no name, which every
-             *     Publish records. No session, and any session the browser had is
-             *     cleared (A1).
+             * @description The person who logged in may not view the Site, or their account
+             *     can't be let in. No session, and any session the browser had is
+             *     cleared (A1). The browser shows the message as a page, so it says
+             *     why in words, for the person themselves. For the Developer they
+             *     tell, it ends with one of these codes in brackets:
+             *
+             *     - `permission_denied`: they have access to the Site, but not to
+             *       view it.
+             *     - `expired`: their access ended on its date.
+             *     - `no_access`: they have none, such as someone who logs in for the
+             *       first time, whom the message tells that they have no Sites yet.
+             *     - `wrong_account`: the account is of another Zitadel organization
+             *       than Edity's people.
+             *     - `email_unverified`: the account's email address isn't confirmed.
+             *
+             *     It has no code when the account has no name that can be shown to
+             *     other people: none, an email address, or characters nobody sees.
+             *     The Editor never reads this answer, and the message says what the
+             *     Developer has to fix.
              */
             readonly 403: {
                 headers: {
@@ -497,7 +608,20 @@ export interface operations {
                 };
             };
             readonly 404: components["responses"]["UnknownSite"];
-            readonly 503: components["responses"]["ZitadelUnavailable"];
+            /**
+             * @description Zitadel or Edity's database could not be reached, so the Client
+             *     can't log in for now. No session. When it is the database, any
+             *     session the browser had is cleared too: someone else may have
+             *     logged in.
+             */
+            readonly 503: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "text/plain": components["schemas"]["Message"];
+                };
+            };
         };
     };
     readonly logout: {
@@ -534,25 +658,42 @@ export interface operations {
         };
         readonly requestBody?: never;
         readonly responses: {
-            /** @description The Client is logged in. */
+            /** @description The Client is logged in, and may edit the Site. */
             readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Session"];
+                };
+            };
+            readonly 401: components["responses"]["NoSession"];
+            /**
+             * @description The Client may not edit the Site, whatever else they may do there.
+             *     The session stays, since access can come back. The answer has the
+             *     Client's language besides the reason, since the Editor has no
+             *     session to take it from.
+             *
+             *     A request from another origin, as in `ForeignOrigin`, is answered
+             *     in text.
+             */
+            readonly 403: {
                 headers: {
                     readonly [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "name": "Ana García",
-                     *       "locale": "es",
-                     *       "site": "edity-sandbox"
+                     *       "reason": "paused",
+                     *       "locale": "es"
                      *     }
                      */
-                    readonly "application/json": components["schemas"]["Session"];
+                    readonly "application/json": components["schemas"]["SessionRefusal"];
+                    readonly "text/plain": components["schemas"]["Message"];
                 };
             };
-            readonly 401: components["responses"]["NoSession"];
-            readonly 403: components["responses"]["ForeignOrigin"];
             readonly 404: components["responses"]["UnknownSite"];
+            readonly 503: components["responses"]["AccessUnknown"];
         };
     };
     readonly publish: {
@@ -647,26 +788,18 @@ export interface operations {
                 };
             };
             /**
-             * @description No session, or an expired one, or the session's Client no longer
-             *     holds the Site's role in Zitadel, which ends the session. Nothing
-             *     was committed. The Client logs in again (A3), where a login
-             *     without the role is refused.
+             * @description No session, or one that no longer counts. Nothing was committed. The
+             *     Client logs in again (A3).
              */
             readonly 401: {
                 headers: {
-                    /**
-                     * @description Sent only when the role is gone: clears the session cookie
-                     *     `edity_session` and the marker `edity`, with one `Set-Cookie`
-                     *     header for each.
-                     */
-                    readonly "Set-Cookie"?: string;
                     readonly [name: string]: unknown;
                 };
                 content: {
                     readonly "text/plain": components["schemas"]["Message"];
                 };
             };
-            readonly 403: components["responses"]["ForeignOrigin"];
+            readonly 403: components["responses"]["Refused"];
             readonly 404: components["responses"]["UnknownSite"];
             /**
              * @description Nothing merged, so nothing was committed: every Change is a
@@ -767,8 +900,8 @@ export interface operations {
                 };
             };
             /**
-             * @description The Publish did not go through for now: Zitadel could not say
-             *     whether the Client still holds the Site's role, GitHub could not
+             * @description The Publish did not go through for now: Edity's database could not
+             *     say whether the Client may publish, GitHub could not
              *     be reached or is limiting the server's requests, or `main` kept
              *     moving while the server committed. The session stays, and the
              *     Client can publish again later. Nothing was committed, with one
@@ -819,7 +952,7 @@ export interface operations {
                 };
             };
             readonly 401: components["responses"]["NoSession"];
-            readonly 403: components["responses"]["ForeignOrigin"];
+            readonly 403: components["responses"]["Refused"];
             /**
              * @description The hostname is not one of a configured Site's, or `sha` is not
              *     the commit of a Publish on the Site: the Site repository has no
@@ -850,8 +983,9 @@ export interface operations {
                 };
             };
             /**
-             * @description GitHub could not be reached or is limiting the server's requests,
-             *     or the platform's rollout status service could not be reached or
+             * @description Edity's database could not say whether the Client may view the
+             *     Site, GitHub could not be reached or is limiting the server's
+             *     requests, or the platform's rollout status service could not be reached or
              *     could not answer for the cluster, so the progress is not known for
              *     now, or the Publish failed and the issue that tells the Developer
              *     is not written yet (P5). The Editor asks again later. An answer

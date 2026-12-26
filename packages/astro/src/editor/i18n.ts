@@ -3,6 +3,7 @@
 import type { Count } from './limits.js';
 import { listMessages, type ListMessages } from './lists-i18n.js';
 import { publishMessages, type PublishMessages } from './publish-i18n.js';
+import { refusalMessages, type RefusalMessages } from './refusal-i18n.js';
 
 /** A language the Editor speaks. */
 export type Locale = 'es' | 'en';
@@ -45,6 +46,8 @@ export interface Messages {
   readonly lists: ListMessages;
   /** The text about a Publish and its progress. */
   readonly publishing: PublishMessages;
+  /** The text about what the server refuses the Client. */
+  readonly refusals: RefusalMessages;
 }
 
 const numbers = {
@@ -99,6 +102,7 @@ const messages: Readonly<Record<Locale, Messages>> = {
       'Tus cambios están guardados, pero aún no se ven en la web: algo ha fallado por el camino. Ya se ha avisado a quien mantiene tu web.',
     lists: listMessages.es,
     publishing: publishMessages.es,
+    refusals: refusalMessages.es,
   },
   en: {
     bar: 'Edity Editor',
@@ -146,6 +150,7 @@ const messages: Readonly<Record<Locale, Messages>> = {
       'Your changes are saved, but they are not live yet: something went wrong on the way. Your developer has been notified.',
     lists: listMessages.en,
     publishing: publishMessages.en,
+    refusals: refusalMessages.en,
   },
 };
 
