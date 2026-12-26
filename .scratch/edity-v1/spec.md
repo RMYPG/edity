@@ -33,7 +33,7 @@ The tool exists so Clients stop asking you for small content changes, and so you
 
 ## Architecture in one paragraph
 
-Edity is made of two public repositories. `edity` is a TypeScript monorepo with three parts: `core` (the Field definition primitives and Draft validation), `astro` (the Astro integration and the Editor, built with Preact 11) and `contracts` (the content contract, which is also a Go module). These are published on npm as `@edity/*`, or as `@rmypg/edity-*` if the npm org name is taken. `edity-server` is a Go service running once in the cluster for every Site. Each Site's hostname routes `/_edity/login` and `/_edity/api/*` to it through Cloudflare Tunnel, and everything else under `/_edity/` is static files from the Site's own build. On Publish, the server reads the content and Field definitions from the Site repository at `main` HEAD, validates the Draft and commits on top of that sha. A workflow in the Site repository then cuts the Release once CI passes, and Flux deploys it. The server reports progress from GitHub and from the platform's rollout status service, and stores no Publish state. Clients log in with Zitadel.
+Edity is made of two public repositories. `edity` is a TypeScript monorepo with three parts: `core` (the Field definition primitives and Draft validation), `astro` (the Astro integration and the Editor, built with Preact 11) and `contracts` (the content contract, which is also a Go module). These are published on npm as `@edity/*`, or as `@rmypg/edity-*` if the npm org name is taken. `edity-server` is a Go service running once in the cluster for every Site. Each Site's hostname routes `/_edity/login` and `/_edity/api/*` to it through Cloudflare Tunnel, and everything else under `/_edity/` is static files from the Site's own build. On Publish, the server reads the content and Field definitions from the Site repository at `main` HEAD, validates the Draft and commits on top of that sha. A workflow in the Site repository then cuts the Release once CI passes, and Flux deploys it. The server reports progress from GitHub and from the platform's rollout status service, and stores no Publish state. Clients log in with Zitadel. Edity's own permissions change this: from the switch described under [Requirements](#requirements), the server also keeps a database of who may do what and of each Publish attempt, and Zitadel only says who someone is ([ADR-0009](../../docs/adr/0009-edity-keeps-its-own-record-of-who-may-do-what.md)).
 
 ## Scope
 
@@ -52,7 +52,7 @@ Version one covers plain text, numbers and bounded Lists, edited inline and publ
 | Preview | Phone-width preview of the Draft | Dev-server preview that renders new Items for real |  |
 | Publishing | Local Draft, Change count, discard, Publish, progress until live | Restore a previous Release | Scheduled publishing, approval steps |
 | Deployment | Watching the rollout of a Release |  | Performing deployments (platform's job) |
-| People | Zitadel login, one role per Site |  | Roles beyond "can edit this Site", live co-editing |
+| People | Zitadel login, one role per Site; from the switch (see Requirements), Edity's own `view`, `edit` and `publish` Permissions |  | Until the switch, roles beyond "can edit this Site"; live co-editing |
 | Languages | One content language per page; Editor in Spanish and English, following the Client's Zitadel locale | Language switcher in the Editor | Keeping translations in sync |
 | Notifications | A GitHub issue on the Site repository when a Release fails | Alerts to you (Flux notifications, chat, email) |  |
 
@@ -64,6 +64,8 @@ Version one covers plain text, numbers and bounded Lists, edited inline and publ
 ## Requirements
 
 Must means version one is not usable without it. Should means it belongs in version one if time allows.
+
+**The switch.** A1, A5, V3, V8 and N8 change when Edity's own permissions replace the Zitadel role check ([ADR-0009](../../docs/adr/0009-edity-keeps-its-own-record-of-who-may-do-what.md), [access spec](../edity-access/spec.md)). That happens in one change on `edity-sandbox` ([access ticket 12](../edity-access/issues/12-switch-the-sandbox.md)). Each of these requirements says what holds from the switch and what holds until then.
 
 **Editing**
 
@@ -121,22 +123,22 @@ Must means version one is not usable without it. Should means it belongs in vers
 | --- | --- | --- |
 | V1 | The server validates every Change against the page's Field definitions, read from the Site repository at `main` HEAD, and accepts only known Fields and Lists | Must |
 | V2 | A Change whose stored value differs from the "before" value sent by the browser is rejected as a Conflict; other Changes still merge, and conflicting ones stay in the Draft | Must |
-| V3 | One Publish produces one commit on top of the validated HEAD, containing the content changes and a patch bump of `package.json`. The commit is authored by the `edity-publisher` GitHub App, and its message lists the changed Fields and carries an `Edity-Client` trailer | Must |
+| V3 | One Publish produces one commit on top of the validated HEAD, containing the content changes and a patch bump of `package.json`. The commit is authored by the `edity-publisher` GitHub App, and its message lists the changed Fields. **From the switch:** the message ends with an `Edity-Publication` trailer holding the random identifier of the Publish attempt, and names nobody; messages already in the history are still read. **Until then:** it carries an `Edity-Client` trailer | Must |
 | V4 | The server writes only to the content files and `package.json` of Site repositories it is configured for | Must |
 | V5 | Publishing is rate-limited per Site | Should |
 | V6 | When a Release fails, the server opens or updates a GitHub issue on the Site repository | Must |
 | V7 | When a Publish ships Developer commits that are not content, the server notes it on a GitHub issue on the Site repository | Should |
-| V8 | Publish progress is worked out on each request from GitHub (checks and tags) and the platform's rollout status service, with no stored Publish state | Must |
+| V8 | Publish progress is worked out on each request from GitHub (checks and tags) and the platform's rollout status service, and is never stored. **From the switch:** Edity records each Publish attempt before calling GitHub, with who made it and for which Organization, and links it to its commit; if GitHub's answer is lost, the attempt's identifier finds the commit on `main` again. A Publish that finds its Changes already published records nothing. **Until then:** no Publish state is stored at all | Must |
 
 **Access**
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| A1 | A Client logs in at `/_edity/login` on their own Site through Zitadel (passkey or email code); only users with that Site's role get a session | Must |
+| A1 | A Client logs in at `/_edity/login` on the Site through Zitadel (passkey or email code). **From the switch:** the account must be in the Zitadel organization kept for Edity's people, with a confirmed email address, and needs no role; the Person is found by the account's issuer and subject, never by email address. Edity decides the rest: `view` on the Site to sign in and `edit` to load the Editor. A Person with no access anywhere is told they have no Sites yet. **Until then:** only users with that Site's role get a session | Must |
 | A2 | The session lasts 30 days in an HttpOnly cookie scoped to `/_edity/api`, and can be ended with a logout control | Must |
 | A3 | An expired session at Publish sends the Client to log in again. The Draft is restored on return, and the Client presses Publish again | Must |
 | A4 | The Editor loads only in browsers carrying the `edity=1` marker cookie and removes itself if the server rejects the session; the server authorises every API call and checks its `Origin` | Must |
-| A5 | Every Publish asks Zitadel whether the Client still holds the Site's role. If they don't, the session ends and the Publish is refused; if Zitadel can't answer, the Publish fails and nothing is committed | Must |
+| A5 | **From the switch:** every Publish asks Edity, which reads its database afresh, whether the Person may `publish` on the Site. If not, the Publish is refused with the reason and the Draft is kept; if the database can't answer, the Publish fails and nothing is committed. Removing access stops the next request; a Publish already running may finish. **Until then:** every Publish asks Zitadel whether the Client still holds the Site's role. If they don't, the session ends and the Publish is refused; if Zitadel can't answer, the Publish fails and nothing is committed | Must |
 
 Failed-login throttling is handled by Zitadel.
 
@@ -151,7 +153,7 @@ Failed-login throttling is handled by Zitadel.
 | N5 | Works in current Chrome, Edge, Safari (including iOS) and Firefox 136 or later | Must |
 | N6 | The Editor's own text is translatable, with Spanish and English to start; its language follows the Client's Zitadel locale, independent of the Site's language | Should |
 | N7 | All controls are reachable by keyboard and labelled for screen readers | Should |
-| N8 | Adding Edity to a Site means: Migration, installing the `edity-publisher` GitHub App on the repository, adding the `release-on-publish.yml` caller and its repository variable, adding the tunnel routes, adding the Site's Zitadel role and adding the Site entry to the server config in `platform` | Must |
+| N8 | Adding Edity to a Site means: Migration, installing the `edity-publisher` GitHub App on the repository, adding the `release-on-publish.yml` caller and its repository variable, adding the tunnel routes and adding the Site entry to the server config in `platform`. **From the switch:** also recording the Site in Edity, with its Owner and who may do what on it, through the Developer's commands; no Zitadel role or organization is added for it. **Until then:** also adding the Site's Zitadel role | Must |
 | N9 | The TS and Go validators pass the same conformance fixtures (JSON Schema Test Suite format) from `edity/contracts` | Must |
 | N10 | The server's HTTP API is described in OpenAPI, owned by `edity-server`; the Editor's client is generated from it | Must |
 | N11 | Pact consumer contracts from the Editor are verified in `edity-server`'s CI through the shared Pact Broker | Must |
@@ -206,6 +208,7 @@ Estimates are rough guesses for one developer, about 13 to 18 days in total. M2 
 - [ADR-0004](../../docs/adr/0004-clients-log-in-with-zitadel-from-v1.md): Clients log in with Zitadel from version one
 - [ADR-0005](../../docs/adr/0005-save-service-in-go-in-its-own-repository.md): the server is written in Go, in its own repository
 - [ADR-0006](../../docs/adr/0006-mpl-for-the-packages-agpl-for-the-server.md): MPL-2.0 for the packages, AGPL-3.0 for the server
+- [ADR-0009](../../docs/adr/0009-edity-keeps-its-own-record-of-who-may-do-what.md): Edity keeps its own record of who may do what, and Zitadel only says who someone is
 
 Version two's decisions are [ADR-0007](../../docs/adr/0007-version-two-publishes-through-proposals-and-a-next-release.md) and [ADR-0008](../../docs/adr/0008-live-editing-shares-presence-and-whole-fields.md).
 
