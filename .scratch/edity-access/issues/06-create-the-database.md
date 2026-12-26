@@ -1,6 +1,6 @@
 # 06. Create Edity's database
 
-Status: ready-for-agent
+Status: claimed
 Repo: RMYPG/platform
 Milestone: First release
 Blocked by: 01
@@ -23,3 +23,10 @@ Give `edity-server` a PostgreSQL database of its own, run like the platform's ot
 A restore brings back access that was removed since the backup, and nothing outside the database records those removals. That is why it ends with everyone paused.
 
 The owner puts the passwords in the secret store and approves the deployment.
+
+## Comments
+
+2026-12-26: Split in two, because two criteria need later tickets:
+
+1. The database, its credentials, network rules, backups and the steps to restore it.
+2. The rights on events and reserved names, which ticket 07's migrations give, the Jobs that run migrations and commands, and a restore that leaves everyone paused, which needs ticket 08's command.

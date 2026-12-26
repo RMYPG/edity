@@ -1,6 +1,6 @@
 # 08. Manage access with commands
 
-Status: ready-for-agent
+Status: claimed
 Repo: RMYPG/edity-server
 Milestone: First release
 Blocked by: 07
@@ -23,3 +23,7 @@ Until there are screens, the Developer manages access with commands: give Permis
 ## Notes
 
 No access is ever changed with SQL by hand: it would leave no event and no reason.
+
+## Comments
+
+2026-12-26: Started, beside ticket 09.
