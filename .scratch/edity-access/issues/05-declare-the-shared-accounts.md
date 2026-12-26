@@ -1,6 +1,6 @@
 # 05. Declare the shared accounts and Edity's client
 
-Status: ready-for-agent
+Status: claimed
 Repo: RMYPG/platform
 Milestone: First release
 Blocked by: 03, 04
@@ -22,3 +22,10 @@ Declare, on the live Zitadel, the one organization that holds everyone's account
 ## Notes
 
 The organization comes before its grant. Merging deploys this, so the owner approves it by name. Identifiers and addresses are in `platform`'s plan.
+
+## Comments
+
+2026-12-26: Split in two, because the first half needs only ticket 04:
+
+1. The shared organization, with its entry in the login policy.
+2. The Project with its exception, the grant and the client, once ticket 03 is released and the platform runs it. This half also turns off outside login providers and domain discovery for the shared organization, which the design asks for.

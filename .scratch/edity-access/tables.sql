@@ -3,8 +3,8 @@
 -- Loaded in order on PostgreSQL 18.7 (PGlite) on 2026-12-25. The second and
 -- third blocks change nothing in the first beyond adding three nullable or
 -- defaulted columns, which is the point: later features are added, never
--- retrofitted. The migrations in edity-server replace this file as the source
--- of truth once ticket 05 is resolved.
+-- retrofitted. The migrations in edity-server are the source of truth since
+-- ticket 07, not this file.
 
 -- ---------------------------------------------------------------------------
 -- 1. First release
