@@ -32,7 +32,8 @@ export function PublishProgress({ editing }: Props) {
           </li>
         ))}
       </ol>
-      {hasEnded(stage) && (
+      {/* A Publish the server won't say more about can be closed too. */}
+      {(hasEnded(stage) || publishing.progressRefused.value !== undefined) && (
         <button type="button" onClick={() => publishing.closeProgress()}>
           {t.dismiss}
         </button>
@@ -59,11 +60,14 @@ export function PublishNotices({ editing }: Props) {
           <span>{t.releaseFailed}</span>
         </div>
       )}
-      {progress !== undefined && publishing.progressUnknown.value && (
-        <div class="notice" role="status">
-          <span>{t.publishing.progressUnknown}</span>
-        </div>
-      )}
+      {/* A refusal says why, and says it alone. */}
+      {progress !== undefined &&
+        refused === undefined &&
+        publishing.progressUnknown.value && (
+          <div class="notice" role="status">
+            <span>{t.publishing.progressUnknown}</span>
+          </div>
+        )}
       {progress !== undefined && refused !== undefined && (
         <div class="notice" role="alert">
           <span>{t.refusals.progressRefused(refused)}</span>

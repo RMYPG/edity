@@ -181,7 +181,7 @@ for (const { reason, text } of [
   }) => {
     await openEditor({ session: editOnly(reason) });
     const notice = editor.locator('.notice');
-    const said = `${text} Puedes seguir editando: tus cambios se guardan en este navegador. Habla con quien gestiona tu acceso.`;
+    const said = `${text} Puedes seguir editando: tus cambios se guardan en este navegador. Habla con quien gestiona tu acceso. Cuando puedas publicar, recarga la página.`;
     await expect(notice.locator('span')).toHaveText(said);
 
     await type(page, 'hero.title', 'Otro título');
@@ -198,6 +198,19 @@ for (const { reason, text } of [
     await expect(bar).toBeVisible();
     await expect(notice).toHaveCount(0);
     await expect(publishButton(bar)).toHaveAttribute('title', said);
+
+    // Said again to whoever presses Publish, by keyboard here, and sends
+    // nothing.
+    const sent = recordRequests(page);
+    await publishButton(bar).focus();
+    await expect(publishButton(bar)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(notice.locator('span')).toHaveText(said);
+    await notice.getByRole('button').click();
+    // Playwright waits for a button to be enabled, so it is forced.
+    await publishButton(bar).click({ force: true });
+    await expect(notice.locator('span')).toHaveText(said);
+    expect(sent).not.toContain('/_edity/api/publish');
   });
 }
 
@@ -246,7 +259,7 @@ test('access that ends while editing stops the Publish, and the Draft is there w
   await publishButton(bar).click();
 
   await expect(editor.getByRole('alert').locator('span')).toHaveText(
-    'No se ha publicado nada. Ya no tienes acceso a esta web. Tu borrador está a salvo. Habla con quien gestiona tu acceso.',
+    'No se ha podido publicar. Ya no tienes acceso a esta web. Tu borrador está a salvo. Habla con quien gestiona tu acceso.',
   );
   await expect(field(page, 'hero.title').first()).toHaveText('Otro título');
   expect(await keptDraft(page)).toEqual(draft);
@@ -290,7 +303,7 @@ for (const { reason, text } of [
     await publishButton(bar).click();
 
     await expect(editor.getByRole('alert').locator('span')).toHaveText(
-      `No se ha publicado nada. ${text} Tu borrador está a salvo. Habla con quien gestiona tu acceso.`,
+      `No se ha podido publicar. ${text} Tu borrador está a salvo. Habla con quien gestiona tu acceso.`,
     );
     await page.reload();
     await expect(bar.getByRole('status')).toHaveText('1 cambio');
@@ -339,12 +352,16 @@ test('a refusal while a Publish is followed says why, and it is followed again o
   const asked = () => api.asked.get(sha) ?? 0;
   const current = editor.locator('.progress [aria-current="step"]');
   await expect(current).toHaveText('Validando');
+  await type(page, 'hero.title', 'Uno más');
+  const unsent = [
+    { path: 'hero.title', before: 'Otro título', after: 'Uno más' },
+  ];
 
   await page.clock.fastForward(5_000);
 
   const alert = editor.getByRole('alert').locator('span');
   const said =
-    'Ya no tienes acceso a esta web. No se puede comprobar cómo va la publicación. Tus cambios están guardados. Habla con quien gestiona tu acceso.';
+    'Ya no tienes acceso a esta web y no se puede comprobar cómo va la publicación. Tus cambios están guardados. Habla con quien gestiona tu acceso.';
   await expect(alert).toHaveText(said);
   await expect.poll(asked).toBe(1);
 
@@ -365,10 +382,12 @@ test('a refusal while a Publish is followed says why, and it is followed again o
     status: 200,
     json: { stage: 'live', version: '1.4.3' },
   };
+  expect(await keptDraft(page)).toEqual(unsent);
   await signIn();
   await page.reload();
   await expect(current).toHaveText('En la web');
   await expect(editor.getByRole('alert')).toHaveCount(0);
+  await expect(bar.getByRole('status')).toHaveText('1 cambio');
 });
 
 test('the refusal of a followed Publish goes once the server answers again', async ({
@@ -387,7 +406,7 @@ test('the refusal of a followed Publish goes once the server answers again', asy
   await expect(editor.locator('.progress')).toBeVisible();
   await page.clock.fastForward(5_000);
   await expect(editor.getByRole('alert')).toContainText(
-    'Tu acceso a esta web ha terminado.',
+    'Tu acceso a esta web ha terminado y no se puede comprobar',
   );
 
   api.status[sha] = {
@@ -430,4 +449,68 @@ test('someone who logs in again and may not publish is not told to press Publish
     /^No tienes permiso para publicar en esta web\./,
   );
   await expect(editor.locator('.notice')).toHaveCount(1);
+});
+
+test('a Client who may edit but not follow a Publish is not told they may not edit, and can close it', async ({
+  page,
+  openEditor,
+  bar,
+  editor,
+}) => {
+  await page.clock.install();
+  const api = await mockPublishApi(page);
+  api.publish = canPublishAgain;
+  api.status[sha] = { status: 403, json: { reason: 'permission_denied' } };
+  await openEditor({
+    session: { ...ana, permissions: ['edit', 'publish'] },
+  });
+  await type(page, 'hero.title', 'Otro título');
+  await publishButton(bar).click();
+  await expect(editor.locator('.progress')).toBeVisible();
+
+  await page.clock.fastForward(5_000);
+
+  const alert = editor.getByRole('alert');
+  await expect(alert).toHaveText(
+    'No tienes permiso para ver cómo va la publicación. Tus cambios están guardados. Habla con quien gestiona tu acceso.',
+  );
+  // Not ended, and still the Client can close it.
+  await editor.locator('.progress').getByRole('button').click();
+  await expect(editor.locator('.progress')).toHaveCount(0);
+  await expect(alert).toHaveCount(0);
+  await page.reload();
+  await expect(bar).toBeVisible();
+  await expect(editor.locator('.progress')).toHaveCount(0);
+});
+
+test('a refusal followed by answers that say nothing is said once', async ({
+  page,
+  openEditor,
+  bar,
+  editor,
+}) => {
+  await page.clock.install();
+  const api = await mockPublishApi(page);
+  api.publish = canPublishAgain;
+  api.status[sha] = { status: 403, json: { reason: 'no_access' } };
+  await openEditor();
+  await type(page, 'hero.title', 'Otro título');
+  await publishButton(bar).click();
+  await expect(editor.locator('.progress')).toBeVisible();
+  await page.clock.fastForward(5_000);
+  await expect(editor.getByRole('alert')).toBeVisible();
+
+  api.status[sha] = { status: 503 };
+  for (const [wait, asks] of [
+    [31_000, 2],
+    [6_000, 3],
+  ] as const) {
+    await page.clock.fastForward(wait);
+    await expect.poll(() => api.answered.get(sha)).toBe(asks);
+  }
+
+  await expect(editor.locator('.notice')).toHaveCount(1);
+  await expect(editor.getByRole('alert')).toContainText(
+    'Ya no tienes acceso a esta web',
+  );
 });

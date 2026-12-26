@@ -41,7 +41,12 @@ export function Editor({ editing }: Props) {
           {/* Lets the end of the page scroll clear of the bar. */}
           <div class="spacer" />
           <ListControls state={state} lists={lists} />
-          <Bar editing={editing} focus={focus} preview={preview} />
+          <Bar
+            editing={editing}
+            focus={focus}
+            preview={preview}
+            explain={() => (noPublishingRead.value = false)}
+          />
           <PublishProgress editing={editing} />
           <Counters limits={limits} t={state.t} />
           <div
@@ -68,13 +73,17 @@ interface ViewProps {
 interface BarProps extends Props, ViewProps {
   /** Whether the phone preview shows. */
   readonly preview: Signal<boolean>;
+  /** Says again why the Client may not publish. */
+  explain(): void;
 }
 
-function Bar({ editing, focus, preview }: BarProps) {
+function Bar({ editing, focus, preview, explain }: BarProps) {
   const { session, page, t, draft, view, publishDisabled } = editing.state;
   const { noPublishing } = session;
   const count = draft.count.value;
   const sending = view.value === 'publishing';
+  // Kept focusable, so that a tap or Enter on it says why.
+  const refused = noPublishing !== undefined;
   const visitorView = useFocusOnMount(focus);
 
   return (
@@ -106,14 +115,13 @@ function Bar({ editing, focus, preview }: BarProps) {
       <button
         type="button"
         class="publish"
-        disabled={publishDisabled.value}
-        // Still says why once the notice is closed.
-        title={
-          noPublishing === undefined
-            ? undefined
-            : t.refusals.noPublishing(noPublishing)
-        }
-        onClick={() => void editing.publishing.publish()}
+        disabled={!refused && publishDisabled.value}
+        aria-disabled={refused || undefined}
+        title={refused ? t.refusals.noPublishing(noPublishing) : undefined}
+        onClick={() => {
+          if (refused) explain();
+          else void editing.publishing.publish();
+        }}
       >
         {sending ? t.publishing.sending : t.publish}
       </button>
@@ -148,7 +156,8 @@ function NoPublishing({
   const { session, t } = state;
   if (session.noPublishing === undefined || read.value) return null;
   return (
-    <div class="notice" role="status">
+    // An alert, which a screen reader says though it comes with its text.
+    <div class="notice" role="alert">
       <span>{t.refusals.noPublishing(session.noPublishing)}</span>
       <button type="button" onClick={() => (read.value = true)}>
         {t.dismiss}

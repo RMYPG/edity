@@ -40,13 +40,21 @@ interface Texts {
   readonly publishing: ReasonTexts;
   /** Why a Publish was refused: by then editing may be gone too. */
   readonly publish: ReasonTexts;
+  /**
+   * Why the Client may not see how a Publish is going. That takes `view`
+   * alone, so they may still edit and publish: the texts say nothing of it.
+   */
+  readonly progress: ReasonTexts;
+  /** That the Editor has to be loaded again to publish. */
+  readonly reload: string;
   /** That the Changes not yet published are kept. */
   readonly kept: string;
   /** That the Client may go on editing. */
   readonly goOn: string;
-  readonly nothingPublished: string;
+  /** About this Publish alone: an earlier one, unanswered, may have gone. */
+  readonly notPublished: string;
   readonly draftSafe: string;
-  readonly progressUnknown: string;
+  readonly changesSaved: string;
   /** Who to turn to. */
   readonly ask: string;
 }
@@ -57,20 +65,21 @@ function messages(texts: Texts): RefusalMessages {
     noEditing: (reason) =>
       sentences(textFor(texts.editing, reason), texts.kept, texts.ask),
     noPublishing: (reason) =>
-      sentences(textFor(texts.publishing, reason), texts.goOn, texts.ask),
+      sentences(
+        textFor(texts.publishing, reason),
+        texts.goOn,
+        texts.ask,
+        texts.reload,
+      ),
     publishRefused: (reason) =>
       sentences(
-        texts.nothingPublished,
+        texts.notPublished,
         textFor(texts.publish, reason),
         texts.draftSafe,
         texts.ask,
       ),
     progressRefused: (reason) =>
-      sentences(
-        textFor(texts.editing, reason),
-        texts.progressUnknown,
-        texts.ask,
-      ),
+      sentences(textFor(texts.progress, reason), texts.changesSaved, texts.ask),
   };
 }
 
@@ -108,12 +117,22 @@ export const refusalMessages: Readonly<Record<Locale, RefusalMessages>> = {
       no_access: editing.es.no_access,
       other: 'Ahora mismo no puedes publicar en esta web.',
     },
+    progress: {
+      paused:
+        'No se puede comprobar cómo va la publicación porque hay una pausa.',
+      permission_denied: 'No tienes permiso para ver cómo va la publicación.',
+      expired:
+        'Tu acceso a esta web ha terminado y no se puede comprobar cómo va la publicación.',
+      no_access:
+        'Ya no tienes acceso a esta web y no se puede comprobar cómo va la publicación.',
+      other: 'Ahora mismo no puedes ver cómo va la publicación.',
+    },
+    reload: 'Cuando puedas publicar, recarga la página.',
     kept: 'Los cambios que no hayas publicado siguen guardados en este navegador.',
     goOn: 'Puedes seguir editando: tus cambios se guardan en este navegador.',
-    nothingPublished: 'No se ha publicado nada.',
+    notPublished: 'No se ha podido publicar.',
     draftSafe: 'Tu borrador está a salvo.',
-    progressUnknown:
-      'No se puede comprobar cómo va la publicación. Tus cambios están guardados.',
+    changesSaved: 'Tus cambios están guardados.',
     ask: 'Habla con quien gestiona tu acceso.',
   }),
   en: messages({
@@ -132,12 +151,22 @@ export const refusalMessages: Readonly<Record<Locale, RefusalMessages>> = {
       no_access: editing.en.no_access,
       other: "You can't publish this site right now.",
     },
+    progress: {
+      paused: "This Publish's progress can't be checked because of a pause.",
+      permission_denied:
+        "You don't have permission to see how this Publish is going.",
+      expired:
+        "Your access to this site has ended, so this Publish's progress can't be checked.",
+      no_access:
+        "You no longer have access to this site, so this Publish's progress can't be checked.",
+      other: "You can't see how this Publish is going right now.",
+    },
+    reload: 'Reload the page once you can publish.',
     kept: "Any changes you haven't published are still saved in this browser.",
     goOn: 'You can still edit: your changes are saved in this browser.',
-    nothingPublished: 'Nothing was published.',
+    notPublished: 'This Publish did not go through.',
     draftSafe: 'Your draft is safe.',
-    progressUnknown:
-      "This Publish's progress can't be checked. Your changes are saved.",
+    changesSaved: 'Your changes are saved.',
     ask: 'Ask whoever manages your access.',
   }),
 };
