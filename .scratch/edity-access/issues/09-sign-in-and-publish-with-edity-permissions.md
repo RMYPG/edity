@@ -1,6 +1,6 @@
 # 09. Sign in and publish with Edity's own permissions
 
-Status: ready-for-agent
+Status: claimed
 Repo: RMYPG/edity-server
 Milestone: First release
 Blocked by: 07
@@ -26,3 +26,7 @@ Someone signs in to their Site with an account of the shared Zitadel organizatio
 ## Notes
 
 The server's image must not reach the running platform before ticket 12: the two need different settings. It is deployed from a pinned version.
+
+## Comments
+
+2026-12-26: Started, beside ticket 08.

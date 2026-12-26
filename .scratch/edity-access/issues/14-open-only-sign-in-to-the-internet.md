@@ -1,6 +1,6 @@
 # 14. Open only sign-in to the internet
 
-Status: ready-for-agent
+Status: claimed
 Repo: RMYPG/platform
 Milestone: First release
 Blocked by: 01
@@ -27,3 +27,7 @@ This is what keeps people from giving themselves someone else's email address, w
 Done before anyone other than the Developer gets an account. Today's role check needs one management call until ticket 12, and ticket 13 removes that exception.
 
 The console calls the APIs from the browser, so try the Developer's access before closing anything. The owner approves the change by name.
+
+## Comments
+
+2026-12-26: The design is written. It waits for the Developer to choose how they reach the console and the APIs.
