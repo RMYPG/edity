@@ -239,6 +239,11 @@ button:focus-visible {
   transform: translateX(-50%);
 }
 
+/* With no Editor there is no bar to stay above. */
+.no-bar {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
 /* The Undo is 48 px tall, and the notices keep their gap to it. */
 .above-undo {
   bottom: calc(var(--edity-above-bar) + 54px + env(safe-area-inset-bottom));

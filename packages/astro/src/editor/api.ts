@@ -8,7 +8,7 @@
 // so a change to the file that breaks the Editor fails the type-check.
 import createClient from 'openapi-fetch';
 import type { Change } from './draft.js';
-import type { paths } from './openapi.js';
+import type { components, paths } from './openapi.js';
 
 /** The API, on the page's own origin. */
 const api = createClient<paths>();
@@ -17,15 +17,39 @@ type SessionCall = paths['/_edity/api/session']['get'];
 type PublishCall = paths['/_edity/api/publish']['post'];
 type PublishStatusCall = paths['/_edity/api/publish/{sha}']['get'];
 
-/** The signed-in Client, as `GET /_edity/api/session` returns them. */
-export type Session =
-  SessionCall['responses'][200]['content']['application/json'];
+type SessionBody = SessionCall['responses'][200]['content']['application/json'];
+
+/**
+ * The 200 of `GET /_edity/api/session`. A server from before Edity's own
+ * Permissions sends no `permissions`: whoever it signs in may do everything,
+ * until it refuses them.
+ */
+export type SessionAnswer = Omit<SessionBody, 'permissions'> &
+  Partial<Pick<SessionBody, 'permissions'>>;
+
+/** Why the server refuses, as a short code. A newer server may add some. */
+export type Reason = components['schemas']['Reason'];
+
+/** The reasons this Editor has its own text for. */
+export type KnownReason = components['schemas']['KnownReason'];
+
+/** The signed-in Client, who may edit the Site. */
+export interface Session extends Pick<SessionBody, 'name' | 'locale' | 'site'> {
+  /** Why the Client may not publish. Undefined when they may. */
+  readonly noPublishing: Reason | undefined;
+}
 
 /** What the server says about the browser's session. */
 export type SessionResult =
   | { readonly status: 'signed-in'; readonly session: Session }
   /** 401: no session, or an expired one. */
   | { readonly status: 'signed-out' }
+  /** 403: logged in, and may not edit the Site. `locale` is the Client's. */
+  | {
+      readonly status: 'refused';
+      readonly reason: Reason;
+      readonly locale: string;
+    }
   /** The server could not be reached, failed or answered nonsense. */
   | { readonly status: 'unavailable'; readonly reason: string };
 
@@ -44,10 +68,15 @@ export async function getSession(): Promise<SessionResult> {
     // Unreachable, or a 2xx whose body is not JSON.
     return { status: 'unavailable', reason: String(error) };
   }
-  const { data, response } = answer;
+  const { data, error, response } = answer;
   // `satisfies` keeps each status the Editor tells apart in the file.
-  if (response.status === (401 satisfies keyof SessionCall['responses'])) {
+  type Code = keyof SessionCall['responses'];
+  if (response.status === (401 satisfies Code)) {
     return { status: 'signed-out' };
+  }
+  // A 403 for another origin is plain text, with no reason to tell.
+  if (response.status === (403 satisfies Code) && isSessionRefusal(error)) {
+    return { status: 'refused', reason: error.reason, locale: error.locale };
   }
   if (!response.ok) {
     return { status: 'unavailable', reason: `HTTP ${response.status}` };
@@ -55,7 +84,26 @@ export async function getSession(): Promise<SessionResult> {
   if (!isSession(data)) {
     return { status: 'unavailable', reason: 'not a session' };
   }
-  return { status: 'signed-in', session: data };
+  return { status: 'signed-in', session: sessionOf(data) };
+}
+
+/** The session as the Editor uses it. A Permission it doesn't know is nothing. */
+function sessionOf({
+  name,
+  locale,
+  site,
+  permissions,
+  reason,
+}: SessionAnswer): Session {
+  const mayPublish =
+    permissions === undefined || permissions.includes('publish');
+  // With no reason, which the file rules out, the general text is said.
+  return {
+    name,
+    locale,
+    site,
+    noPublishing: mayPublish ? undefined : (reason ?? ''),
+  };
 }
 
 type LoginCall = paths['/_edity/login']['get'];
@@ -111,6 +159,8 @@ type Violations = PublishCall['responses'][422]['content']['application/json'];
 export type PublishProblem =
   /** 429: too many Publishes lately (V5), with how long to wait, in seconds. */
   | { readonly kind: 'rate-limited'; readonly retryAfter: number | undefined }
+  /** 403: the Client may not publish this now. */
+  | { readonly kind: 'not-allowed'; readonly reason: Reason }
   /** 413: the Draft is larger than a Publish can be. */
   | { readonly kind: 'too-large' }
   /** 500: the Site repository cannot be published as it is. */
@@ -162,6 +212,13 @@ export async function publish(request: PublishRequest): Promise<PublishResult> {
         : failed({ kind: 'offline' });
     case 401 satisfies PublishCode:
       return { status: 'signed-out' };
+    case 403 satisfies PublishCode:
+      // A 403 for another origin is plain text, with no reason to tell.
+      return failed(
+        isRefusal(error)
+          ? { kind: 'not-allowed', reason: error.reason }
+          : { kind: 'refused' },
+      );
     case 409 satisfies PublishCode:
       return isConflicts(error)
         ? { status: 'conflicts', conflicts: pathsOf(error.conflicts) }
@@ -214,6 +271,8 @@ export type PublishStatusResult =
   | { readonly status: 'not-found' }
   /** 401: no session, or an expired one. */
   | { readonly status: 'signed-out' }
+  /** 403: the Client may no longer see it. */
+  | { readonly status: 'refused'; readonly reason: Reason }
   /** The server could not say for now. Ask again, after `retryAfter` s. */
   | { readonly status: 'unknown'; readonly retryAfter: number | undefined };
 
@@ -231,10 +290,13 @@ export async function getPublishStatus(
   } catch {
     return { status: 'unknown', retryAfter: undefined };
   }
-  const { data, response } = answer;
+  const { data, error, response } = answer;
   type Code = keyof PublishStatusCall['responses'];
   if (response.status === (401 satisfies Code)) return { status: 'signed-out' };
   if (response.status === (404 satisfies Code)) return { status: 'not-found' };
+  if (response.status === (403 satisfies Code) && isRefusal(error)) {
+    return { status: 'refused', reason: error.reason };
+  }
   return isPublishStatus(data)
     ? { status: 'known', ...data }
     : { status: 'unknown', retryAfter: retryAfterOf(response) };
@@ -301,16 +363,41 @@ const stages: Readonly<Record<PublishStatus['stage'], true>> = {
   failed: true,
 };
 
-/** Whether the session call's 200 answered a session, as the file says. */
-function isSession(body: unknown): body is Session {
+/** Whether a 403 answered why, as the file says. */
+function isRefusal(body: unknown): body is components['schemas']['Refusal'] {
   if (typeof body !== 'object' || body === null) return false;
-  // Typed by Session's keys, so a key the file renames fails the type-check.
-  const { name, locale, site } = body as Partial<
-    Record<keyof Session, unknown>
+  const { reason } = body as Partial<
+    Record<keyof components['schemas']['Refusal'], unknown>
+  >;
+  return typeof reason === 'string';
+}
+
+/** Whether the session call's 403 answered why, and in which language. */
+function isSessionRefusal(
+  body: unknown,
+): body is components['schemas']['SessionRefusal'] {
+  if (!isRefusal(body)) return false;
+  const { locale } = body as Partial<
+    Record<keyof components['schemas']['SessionRefusal'], unknown>
+  >;
+  return typeof locale === 'string';
+}
+
+/** Whether the session call's 200 answered a session, of either server. */
+function isSession(body: unknown): body is SessionAnswer {
+  if (typeof body !== 'object' || body === null) return false;
+  // Typed by the answer's keys, so a key the file renames fails the
+  // type-check.
+  const { name, locale, site, permissions, reason } = body as Partial<
+    Record<keyof SessionAnswer, unknown>
   >;
   return (
     typeof name === 'string' &&
     typeof locale === 'string' &&
-    typeof site === 'string'
+    typeof site === 'string' &&
+    (permissions === undefined ||
+      (Array.isArray(permissions) &&
+        permissions.every((each) => typeof each === 'string'))) &&
+    (reason === undefined || typeof reason === 'string')
   );
 }

@@ -1,0 +1,91 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the refusals in en (N6) > a_newer_reason 1`] = `
+{
+  "noEditing": "You can't edit this site right now. Any changes you haven't published are still saved in this browser. Ask whoever manages your access.",
+  "noPublishing": "You can't publish this site right now. You can still edit: your changes are saved in this browser. Ask whoever manages your access.",
+  "progressRefused": "You can't edit this site right now. This Publish's progress can't be checked. Your changes are saved. Ask whoever manages your access.",
+  "publishRefused": "Nothing was published. You can't publish this site right now. Your draft is safe. Ask whoever manages your access.",
+}
+`;
+
+exports[`the refusals in en (N6) > expired 1`] = `
+{
+  "noEditing": "Your access to this site has ended. Any changes you haven't published are still saved in this browser. Ask whoever manages your access.",
+  "noPublishing": "Your permission to publish this site has ended. You can still edit: your changes are saved in this browser. Ask whoever manages your access.",
+  "progressRefused": "Your access to this site has ended. This Publish's progress can't be checked. Your changes are saved. Ask whoever manages your access.",
+  "publishRefused": "Nothing was published. Your access to this site has ended. Your draft is safe. Ask whoever manages your access.",
+}
+`;
+
+exports[`the refusals in en (N6) > no_access 1`] = `
+{
+  "noEditing": "You no longer have access to this site. Any changes you haven't published are still saved in this browser. Ask whoever manages your access.",
+  "noPublishing": "You no longer have permission to publish this site. You can still edit: your changes are saved in this browser. Ask whoever manages your access.",
+  "progressRefused": "You no longer have access to this site. This Publish's progress can't be checked. Your changes are saved. Ask whoever manages your access.",
+  "publishRefused": "Nothing was published. You no longer have access to this site. Your draft is safe. Ask whoever manages your access.",
+}
+`;
+
+exports[`the refusals in en (N6) > paused 1`] = `
+{
+  "noEditing": "Editing this site is paused. Any changes you haven't published are still saved in this browser. Ask whoever manages your access.",
+  "noPublishing": "Publishing this site is paused. You can still edit: your changes are saved in this browser. Ask whoever manages your access.",
+  "progressRefused": "Editing this site is paused. This Publish's progress can't be checked. Your changes are saved. Ask whoever manages your access.",
+  "publishRefused": "Nothing was published. Publishing this site is paused. Your draft is safe. Ask whoever manages your access.",
+}
+`;
+
+exports[`the refusals in en (N6) > permission_denied 1`] = `
+{
+  "noEditing": "You don't have permission to edit this site. Any changes you haven't published are still saved in this browser. Ask whoever manages your access.",
+  "noPublishing": "You don't have permission to publish this site. You can still edit: your changes are saved in this browser. Ask whoever manages your access.",
+  "progressRefused": "You don't have permission to edit this site. This Publish's progress can't be checked. Your changes are saved. Ask whoever manages your access.",
+  "publishRefused": "Nothing was published. You don't have permission to publish these changes. Your draft is safe. Ask whoever manages your access.",
+}
+`;
+
+exports[`the refusals in es (N6) > a_newer_reason 1`] = `
+{
+  "noEditing": "Ahora mismo no puedes editar esta web. Los cambios que no hayas publicado siguen guardados en este navegador. Habla con quien gestiona tu acceso.",
+  "noPublishing": "Ahora mismo no puedes publicar en esta web. Puedes seguir editando: tus cambios se guardan en este navegador. Habla con quien gestiona tu acceso.",
+  "progressRefused": "Ahora mismo no puedes editar esta web. No se puede comprobar cómo va la publicación. Tus cambios están guardados. Habla con quien gestiona tu acceso.",
+  "publishRefused": "No se ha publicado nada. Ahora mismo no puedes publicar en esta web. Tu borrador está a salvo. Habla con quien gestiona tu acceso.",
+}
+`;
+
+exports[`the refusals in es (N6) > expired 1`] = `
+{
+  "noEditing": "Tu acceso a esta web ha terminado. Los cambios que no hayas publicado siguen guardados en este navegador. Habla con quien gestiona tu acceso.",
+  "noPublishing": "Tu permiso para publicar en esta web ha terminado. Puedes seguir editando: tus cambios se guardan en este navegador. Habla con quien gestiona tu acceso.",
+  "progressRefused": "Tu acceso a esta web ha terminado. No se puede comprobar cómo va la publicación. Tus cambios están guardados. Habla con quien gestiona tu acceso.",
+  "publishRefused": "No se ha publicado nada. Tu acceso a esta web ha terminado. Tu borrador está a salvo. Habla con quien gestiona tu acceso.",
+}
+`;
+
+exports[`the refusals in es (N6) > no_access 1`] = `
+{
+  "noEditing": "Ya no tienes acceso a esta web. Los cambios que no hayas publicado siguen guardados en este navegador. Habla con quien gestiona tu acceso.",
+  "noPublishing": "Ya no tienes permiso para publicar en esta web. Puedes seguir editando: tus cambios se guardan en este navegador. Habla con quien gestiona tu acceso.",
+  "progressRefused": "Ya no tienes acceso a esta web. No se puede comprobar cómo va la publicación. Tus cambios están guardados. Habla con quien gestiona tu acceso.",
+  "publishRefused": "No se ha publicado nada. Ya no tienes acceso a esta web. Tu borrador está a salvo. Habla con quien gestiona tu acceso.",
+}
+`;
+
+exports[`the refusals in es (N6) > paused 1`] = `
+{
+  "noEditing": "La edición de esta web está en pausa. Los cambios que no hayas publicado siguen guardados en este navegador. Habla con quien gestiona tu acceso.",
+  "noPublishing": "La publicación en esta web está en pausa. Puedes seguir editando: tus cambios se guardan en este navegador. Habla con quien gestiona tu acceso.",
+  "progressRefused": "La edición de esta web está en pausa. No se puede comprobar cómo va la publicación. Tus cambios están guardados. Habla con quien gestiona tu acceso.",
+  "publishRefused": "No se ha publicado nada. La publicación en esta web está en pausa. Tu borrador está a salvo. Habla con quien gestiona tu acceso.",
+}
+`;
+
+exports[`the refusals in es (N6) > permission_denied 1`] = `
+{
+  "noEditing": "No tienes permiso para editar esta web. Los cambios que no hayas publicado siguen guardados en este navegador. Habla con quien gestiona tu acceso.",
+  "noPublishing": "No tienes permiso para publicar en esta web. Puedes seguir editando: tus cambios se guardan en este navegador. Habla con quien gestiona tu acceso.",
+  "progressRefused": "No tienes permiso para editar esta web. No se puede comprobar cómo va la publicación. Tus cambios están guardados. Habla con quien gestiona tu acceso.",
+  "publishRefused": "No se ha publicado nada. No tienes permiso para publicar estos cambios. Tu borrador está a salvo. Habla con quien gestiona tu acceso.",
+}
+`;

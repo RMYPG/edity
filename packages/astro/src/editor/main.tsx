@@ -20,6 +20,8 @@ import { editLists } from './lists.js';
 import { previewReady } from './Preview.js';
 import { startPublishing } from './publishing.js';
 import { restoreDraft } from './show-draft.js';
+import { chooseLocale, messagesFor } from './i18n.js';
+import { Refused } from './Refused.js';
 import { createEditorState, type Editing } from './state.js';
 import { watchLimits } from './watch-limits.js';
 
@@ -33,7 +35,10 @@ else if (window.frameElement?.hasAttribute(markup.preview)) {
 
 /**
  * Starts the Editor once the server confirms the session (A4). Until then
- * the page is exactly as a visitor sees it, and on a 401 it stays so.
+ * the page is exactly as a visitor sees it, and on a 401 it stays so. A
+ * Client who may not edit is told why, over the page as a visitor sees it:
+ * their Draft is neither read nor changed, and the marker cookie stays, so the
+ * Editor asks again on the next page load.
  */
 async function start(): Promise<void> {
   // Asked at once, while the browser may still be parsing the page.
@@ -86,6 +91,18 @@ async function start(): Promise<void> {
       // Visitors from now on, until the Client logs in again.
       document.cookie = 'edity=; Path=/; Max-Age=0; SameSite=Lax';
       return;
+    case 'refused': {
+      const locale = chooseLocale(result.locale, navigator.languages);
+      render(
+        <Refused
+          locale={locale}
+          t={messagesFor(locale)}
+          reason={result.reason}
+        />,
+        editorRoot(document),
+      );
+      return;
+    }
     case 'unavailable':
       // Perhaps for a moment, so the marker stays for the next page load.
       console.warn(`[edity] The Editor did not start: ${result.reason}`);

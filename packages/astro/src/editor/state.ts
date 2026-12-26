@@ -60,9 +60,10 @@ export interface EditorState {
    */
   readonly overLimit: Signal<boolean>;
   /**
-   * Whether Publish is disabled: it is while the Draft is empty or already
-   * on its way, while a Change holds a value its Field cannot, such as a
-   * blank text, or while a changed Field breaks a Limit.
+   * Whether Publish is disabled: it is when the Client may not publish, while
+   * the Draft is empty or already on its way, while a Change holds a value
+   * its Field cannot, such as a blank text, or while a changed Field breaks a
+   * Limit.
    */
   readonly publishDisabled: ReadonlySignal<boolean>;
 }
@@ -110,6 +111,7 @@ export function createEditorState({
     overLimit,
     publishDisabled: computed(
       () =>
+        session.noPublishing !== undefined ||
         view.value === 'publishing' ||
         draft.count.value === 0 ||
         overLimit.value ||

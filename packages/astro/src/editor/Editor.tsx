@@ -25,8 +25,9 @@ export function Editor({ editing }: Props) {
     started.current = true;
   }, []);
   const focus = started.current;
-  // Kept while the visitor view hides it.
+  // Kept while the visitor view hides them.
   const preview = useSignal(false);
+  const noPublishingRead = useSignal(false);
 
   return (
     <div
@@ -48,6 +49,7 @@ export function Editor({ editing }: Props) {
               lists.controls.removed.value ? 'notices above-undo' : 'notices'
             }
           >
+            <NoPublishing state={state} read={noPublishingRead} />
             <PublishNotices editing={editing} />
             <NotApplied state={state} />
           </div>
@@ -70,6 +72,7 @@ interface BarProps extends Props, ViewProps {
 
 function Bar({ editing, focus, preview }: BarProps) {
   const { session, page, t, draft, view, publishDisabled } = editing.state;
+  const { noPublishing } = session;
   const count = draft.count.value;
   const sending = view.value === 'publishing';
   const visitorView = useFocusOnMount(focus);
@@ -104,6 +107,12 @@ function Bar({ editing, focus, preview }: BarProps) {
         type="button"
         class="publish"
         disabled={publishDisabled.value}
+        // Still says why once the notice is closed.
+        title={
+          noPublishing === undefined
+            ? undefined
+            : t.refusals.noPublishing(noPublishing)
+        }
         onClick={() => void editing.publishing.publish()}
       >
         {sending ? t.publishing.sending : t.publish}
@@ -121,6 +130,29 @@ function Bar({ editing, focus, preview }: BarProps) {
           <span class="label">{t.visitorView}</span>
         </button>
       </span>
+    </div>
+  );
+}
+
+/**
+ * Tells a Client who may edit but not publish, as soon as the Editor opens,
+ * until they close it.
+ */
+function NoPublishing({
+  state,
+  read,
+}: {
+  readonly state: EditorState;
+  readonly read: Signal<boolean>;
+}) {
+  const { session, t } = state;
+  if (session.noPublishing === undefined || read.value) return null;
+  return (
+    <div class="notice" role="status">
+      <span>{t.refusals.noPublishing(session.noPublishing)}</span>
+      <button type="button" onClick={() => (read.value = true)}>
+        {t.dismiss}
+      </button>
     </div>
   );
 }
