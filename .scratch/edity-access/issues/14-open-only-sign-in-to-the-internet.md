@@ -30,4 +30,4 @@ The console calls the APIs from the browser, so try the Developer's access befor
 
 ## Comments
 
-2026-12-26: The design is written. It waits for the Developer to choose how they reach the console and the APIs.
+2026-12-26: The Developer chose to keep the console on its address, behind a second check in front of it, and to keep that easy to undo. The design and a trial that closes nothing are built and wait for their last review.

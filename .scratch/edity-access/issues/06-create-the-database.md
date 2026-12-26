@@ -12,7 +12,7 @@ Give `edity-server` a PostgreSQL database of its own, run like the platform's ot
 
 ## Acceptance criteria
 
-- [ ] The database is healthy, archives continuously and has taken its first backup
+- [x] The database is healthy, archives continuously and has taken its first backup
 - [ ] A restore to a point in time has been carried out and written down, and it leaves every Organization paused until its access is confirmed
 - [ ] The server's credential can add events and reserved Site names but not change or delete them
 - [ ] Only the server and its commands can connect
@@ -30,3 +30,5 @@ The owner puts the passwords in the secret store and approves the deployment.
 
 1. The database, its credentials, network rules, backups and the steps to restore it.
 2. The rights on events and reserved names, which ticket 07's migrations give, the Jobs that run migrations and commands, and a restore that leaves everyone paused, which needs ticket 08's command.
+
+2026-12-26: The first half is live: the database is healthy, archives, and its first backup completed. The first connection to it found that neither the server's role nor the commands' could connect: the operator that creates the database takes that right from everyone but its owner. RMYPG/edity-server [#16](https://github.com/RMYPG/edity-server/pull/16) grants it in a migration, and the tests' databases now start the same way. The second half is built and waits for its review.
