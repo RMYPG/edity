@@ -33,11 +33,13 @@ These join or replace entries in [`CONTEXT.md`](../../CONTEXT.md) when version t
 
 ## Requirements
 
+Version two is built after [Edity access](../edity-access/spec.md). The lines marked **With Edity access** change then ([ADR-0009](../../docs/adr/0009-edity-keeps-its-own-record-of-who-may-do-what.md)): the text before the mark no longer holds where the two differ.
+
 **Hub and Editor**
 
 | ID | Requirement |
 | --- | --- |
-| H1 | The Hub runs on its own hostname with Zitadel login, is served by `edity-server`, and reads only GitHub and the platform's rollout status service |
+| H1 | The Hub runs on its own hostname with Zitadel login, is served by `edity-server`, and reads only GitHub and the platform's rollout status service. **With Edity access:** it reads Edity's database too |
 | H2 | The Hub lists a Client's Sites, each Site's open Proposals and their Previews, each Proposal's Conflicts with a link to resolve them in the Editor, Merge, the Next Release Preview, Publish, and recent deployment history from the platform's rollout status service |
 | H3 | An Edit link opens the Site with the Editor on a chosen Proposal |
 | H4 | The Editor stays on the Site's own origin and keeps editing and Limits. It overlays the Proposal's values on the live page |
@@ -50,14 +52,14 @@ These join or replace entries in [`CONTEXT.md`](../../CONTEXT.md) when version t
 | R1 | Several Proposals can be open at once on a Site |
 | R2 | For each Field or List a Proposal changed, the server compares where it started, the Proposal now and the Next Release now. A change only the Proposal made carries over; one both made is a Conflict the Client resolves in the Editor |
 | R3 | When the Next Release has moved, the Hub and the Editor show it with an Update button. Reconciliation runs when someone opens or merges the Proposal, not in the background |
-| R4 | Any Client with the Site's role may Merge. The Proposal must be up to date, pass every Limit and have CI green on its newest commit; if that commit skipped CI, Merge starts the build and completes when it passes |
-| R5 | A Merge is one squashed commit on `main`, with trailers naming every Client who contributed |
+| R4 | Any Client with the Site's role may Merge. The Proposal must be up to date, pass every Limit and have CI green on its newest commit; if that commit skipped CI, Merge starts the build and completes when it passes. **With Edity access:** a Permission, not the Site's role, says who may Merge |
+| R5 | A Merge is one squashed commit on `main`, with trailers naming every Client who contributed. **With Edity access:** who contributed is recorded in the database, not named in trailers |
 
 **Publish**
 
 | ID | Requirement |
 | --- | --- |
-| B1 | Any Client with the Site's role may Publish |
+| B1 | Any Client with the Site's role may Publish. **With Edity access:** a Permission, not the Site's role, says who may Publish |
 | B2 | Publish names the commit the Client looked at, and is refused if `main` has moved since: they are told, and must look at the new version |
 | B3 | The Release tags that commit and promotes its `sha-<commit>` image, which is the image the `main-<run>` tag of the Next Release Preview points to |
 | B4 | The version is the latest tag plus one patch, not `package.json`. The Developer's manual releases pass minor or major as an input |
@@ -83,6 +85,8 @@ These join or replace entries in [`CONTEXT.md`](../../CONTEXT.md) when version t
 
 ## Not decided yet
 
+- Which Permission lets someone Merge.
+- Who may open a Preview. A Zitadel login alone no longer says it, because every account of the shared Zitadel organization can sign in without a role.
 - The Hub's hostname, where its code lives and what it is built with.
 - How a Proposal starts, now that the Editor has no send step: created by the first edit, or chosen first as new or existing.
 - How a Proposal is named and discarded.

@@ -1,18 +1,68 @@
 # Edity
 
-An inline editor that lets a Client change the text, numbers and lists of their own static Astro landing page, within limits the Developer sets, and publish the result as a new release of the site.
+An inline editor that lets a Client change the text, numbers and lists of a static Astro landing page, within limits the Developer sets, and publish the result as a new release of the site.
 
 ## Language
 
 ### People
 
+**Actor**:
+Whoever performs an action: a Person, or later an automation.
+_Avoid_: User, account
+
+**Person**:
+One human known to Edity.
+_Avoid_: User, account
+
 **Client**:
-The person who edits the content of a Site they own. One or two per Site, all known to the Developer.
+A Person who edits a Site's content.
 _Avoid_: Editor, user, owner
 
 **Developer**:
 The person who writes the Site's code and decides which parts of it are editable.
 _Avoid_: Admin, maintainer
+
+### Organizations and access
+
+**Organization**:
+A business that owns or works on Sites, a business of one included.
+_Avoid_: Tenant, company account
+
+**Member**:
+An Actor belonging to an Organization.
+_Avoid_: Employee, user
+
+**Administrator**:
+A Member trusted with their Organization's people and Permissions. Always a Person.
+_Avoid_: Admin, Developer
+
+**Owner**:
+The one Organization that controls access to a Site.
+_Avoid_: Client, proprietor
+
+**Collaborator**:
+Another Organization invited to work on a Site.
+_Avoid_: Guest, partner
+
+**Participation**:
+An Organization's place on a Site, as Owner or Collaborator.
+_Avoid_: Membership
+
+**Permission**:
+One thing someone may do on a Site.
+_Avoid_: Level, rank
+
+**Grant**:
+Permissions given together to a Member, on one Site or on all the Organization's Sites.
+_Avoid_: Role
+
+**Permission cap**:
+The most a Collaborator's people may do on a Site.
+_Avoid_: Limit
+
+**Handover**:
+A change of a Site's Owner, agreed by both Organizations.
+_Avoid_: Transfer, migration
 
 ### Sites
 
