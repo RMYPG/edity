@@ -19,3 +19,5 @@ For reading whether a Release has reached production:
 Edity only observes deployment, never performs it. A read-only status service owned by the platform runs in the cluster and reports each Site's rollout. The save service asks it, and reads the rest of a Publish's progress from GitHub. A Publish is Live once the Site runs its Release or a newer one. The status service stores nothing and works its answer out from the cluster each time, so a missed event corrects itself. The save service holds no Kubernetes credentials, and a new host would only have to answer the same request.
 
 Version two replaces the direct Publish described here: see ADR-0007.
+
+The save service is no longer stateless once Edity keeps its own record of who may do what: see ADR-0009.
