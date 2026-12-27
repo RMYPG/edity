@@ -1,7 +1,10 @@
 import type { EdityOptions } from '@edity/astro';
 import { dev } from 'astro';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { vi } from 'vitest';
 import {
   copyFixture,
   editFile,
@@ -20,7 +23,11 @@ export interface DevSite {
   read(file: string): Promise<string>;
   /** Changes a file of the copy while the server runs. */
   edit(file: string, edit: (text: string) => string): Promise<void>;
-  /** Stops the server and removes the copy. */
+  /**
+   * Waits for a content load that is running or queued, then stops the server
+   * and removes the copy. Astro queues a load a moment after an edit, so a
+   * test waits for what its own edit changes before it stops.
+   */
   stop(): Promise<void>;
 }
 
@@ -55,8 +62,49 @@ export async function devFixture(options: DevOptions = {}): Promise<DevSite> {
     read,
     edit: (file, edit) => editFile(root, file, edit),
     stop: async () => {
-      await server.stop();
-      await remove();
+      try {
+        // An edit can leave a load running, and stopping the server closes
+        // the module runner its imports go through.
+        await contentLoaded();
+      } finally {
+        await server.stop();
+        await remove();
+      }
     },
   };
+}
+
+// Astro's content layer is not one of its exports, so it is found beside its
+// package.json. Node loads it for this file and for `dev()` alike, so both
+// see the same layer.
+const contentLayerModule = pathToFileURL(
+  join(
+    dirname(createRequire(import.meta.url).resolve('astro/package.json')),
+    'dist/content/instance.js',
+  ),
+).href;
+
+interface ContentLayers {
+  readonly globalContentLayer: {
+    /** The running server's content layer. */
+    get(): { readonly loading: boolean } | null;
+  };
+}
+
+/** Resolves once Astro has no content load running or queued. */
+async function contentLoaded(): Promise<void> {
+  const { globalContentLayer } = (await import(
+    /* @vite-ignore */ contentLayerModule
+  )) as ContentLayers;
+  const layer = globalContentLayer.get();
+  if (layer === null) throw new Error('Astro has no content layer to wait for');
+  await vi.waitFor(
+    () => {
+      // Not `if (layer.loading)`: an Astro without it must not pass as done.
+      if (layer.loading !== false) {
+        throw new Error('Astro is still loading content');
+      }
+    },
+    { timeout: 30_000, interval: 50 },
+  );
 }

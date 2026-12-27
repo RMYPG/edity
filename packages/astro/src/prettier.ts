@@ -7,8 +7,8 @@
 import { AstroError } from 'astro/errors';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, join, relative } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /**
  * The Prettier whose formatting edity-server ports, by its major and minor
@@ -67,9 +67,10 @@ export async function checkContentFormat(root: URL, file: URL): Promise<void> {
       `Keep Prettier at ${serverPrettier} in package.json until edity-server writes content files as the new Prettier does.`,
     );
   }
-  const prettier = (await import(
-    pathToFileURL(join(dirname(manifest), 'index.mjs')).href
-  )) as Prettier;
+  // With Node's `require`, not `import()`: Astro runs this module in Vite's
+  // module runner, which `astro dev` can close while a load is still running,
+  // and an `import()` through a closed runner fails.
+  const prettier = require('prettier') as Prettier;
   const config =
     (await prettier.resolveConfig(fileURLToPath(file), {
       editorconfig: true,
