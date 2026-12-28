@@ -30,3 +30,5 @@ The owner approves this deployment by name. The previous arrangement stays in pl
 - Release the new Editor and update the Site before the server switches (ticket 11).
 - The first account of the shared organization: check that its username is its email address (ticket 05).
 - The first real sign-in, publish and command against the deployed database (tickets 08, 09 and 10), and the server's own network path to it (ticket 06).
+
+2026-12-28: From ticket 14: with the first account, sign in, sign out and reset a password from the internet, on a phone as well. None of it may ask for the Developer's code. The first Publish also shows that the role check, or what replaces it, still gets its answer.

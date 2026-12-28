@@ -32,3 +32,5 @@ The owner puts the passwords in the secret store and approves the deployment.
 2. The rights on events and reserved names, which ticket 07's migrations give, the Jobs that run migrations and commands, and a restore that leaves everyone paused, which needs ticket 08's command.
 
 2026-12-26: The first half is live: the database is healthy, archives, and its first backup completed. The first connection to it found that neither the server's role nor the commands' could connect: the operator that creates the database takes that right from everyone but its owner. RMYPG/edity-server [#16](https://github.com/RMYPG/edity-server/pull/16) grants it in a migration, and the tests' databases now start the same way. The second half is built and waits for its review.
+
+2026-12-28: The second half is built and waits. The Developer chose one way to run migrations for every application, with [goose](https://github.com/pressly/goose), and wants this database's first live migration to use it. The migration files are ready for it since RMYPG/edity-server [#17](https://github.com/RMYPG/edity-server/pull/17).
