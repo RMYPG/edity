@@ -20,6 +20,14 @@ export interface Messages {
   readonly publish: string;
   /** Hides every Editor control, to see the page as a visitor does. */
   readonly visitorView: string;
+  readonly signOut: string;
+  /**
+   * Asks a Client with `count` Changes not yet published whether to sign out.
+   * `kept` when the browser holds them for now. Why it doesn't, or for how
+   * long it will, is more than the Editor knows.
+   */
+  signOutWithDraft(count: number, kept: boolean): string;
+  readonly signOutFailed: string;
   /** Leaves the visitor view. */
   readonly backToEditing: string;
   /** Shows the page at a phone's width, with the Draft (P6). */
@@ -68,6 +76,16 @@ const messages: Readonly<Record<Locale, Messages>> = {
     discard: 'Descartar',
     publish: 'Publicar',
     visitorView: 'Vista de visitante',
+    signOut: 'Cerrar sesión',
+    signOutWithDraft(count, kept) {
+      const one = count === 1;
+      return `${one ? 'Tienes 1 cambio' : `Tienes ${count} cambios`} sin publicar. ${
+        kept
+          ? `De momento ${one ? 'está guardado' : 'están guardados'} en este navegador.`
+          : `${one ? 'No está guardado en este navegador y se perderá' : 'No están guardados en este navegador y se perderán'}.`
+      } ¿Quieres cerrar sesión?`;
+    },
+    signOutFailed: 'No se ha podido cerrar la sesión. Vuelve a intentarlo.',
     backToEditing: 'Volver a editar',
     phonePreview: 'Vista de móvil',
     notApplied: (count) =>
@@ -116,6 +134,16 @@ const messages: Readonly<Record<Locale, Messages>> = {
     discard: 'Discard',
     publish: 'Publish',
     visitorView: 'Visitor view',
+    signOut: 'Sign out',
+    signOutWithDraft(count, kept) {
+      const one = count === 1;
+      return `You have ${one ? '1 change' : `${count} changes`} you haven't published. ${
+        kept
+          ? `For now, ${one ? 'it is' : 'they are'} saved in this browser.`
+          : `${one ? 'It is' : 'They are'} not saved in this browser and will be lost.`
+      } Sign out?`;
+    },
+    signOutFailed: "Signing out didn't work. Try again.",
     backToEditing: 'Back to editing',
     phonePreview: 'Phone preview',
     notApplied: (count) =>

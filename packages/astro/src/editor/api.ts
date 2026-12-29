@@ -121,6 +121,30 @@ export function loginUrl(back: string): string {
   return `${route}?${parameter}=${encodeURIComponent(back)}`;
 }
 
+type LogoutCall = paths['/_edity/api/auth/logout']['post'];
+
+/** How long to wait for the server to end a session, in ms. */
+const logoutPatience = 15_000;
+
+/**
+ * Ends the session, and tells whether the server said so in time (A2). It
+ * does with no session too, so it can be asked again. Never throws.
+ */
+export async function logout(): Promise<boolean> {
+  const waiting = new AbortController();
+  const timer = setTimeout(() => waiting.abort(), logoutPatience);
+  try {
+    const { response } = await api.POST('/_edity/api/auth/logout', {
+      signal: waiting.signal,
+    });
+    return response.status === (204 satisfies keyof LogoutCall['responses']);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * What `POST /_edity/api/publish` takes (P3): the page, and only the Draft's
  * Changes, each with its value before and after.

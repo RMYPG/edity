@@ -1,5 +1,5 @@
 import { useSignal, type Signal } from '@preact/signals';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { Counters } from './Counters.js';
 import { ListControls } from './ListControls.js';
 import { Preview, PreviewToggle } from './Preview.js';
@@ -56,6 +56,7 @@ export function Editor({ editing }: Props) {
           >
             <NoPublishing state={state} read={noPublishingRead} />
             <PublishNotices editing={editing} />
+            <SignOutFailed editing={editing} />
             <NotApplied state={state} />
           </div>
           {preview.value && <Preview editing={editing} open={preview} />}
@@ -82,9 +83,18 @@ function Bar({ editing, focus, preview, explain }: BarProps) {
   const { noPublishing } = session;
   const count = draft.count.value;
   const sending = view.value === 'publishing';
+  const busy = view.value !== 'edit';
   // Kept focusable, so that a tap or Enter on it says why.
   const refused = noPublishing !== undefined;
   const visitorView = useFocusOnMount(focus);
+  // Disabled while it works, the button lost the focus: it gets it back when
+  // the Client is still here. A layout effect sees every view, however short.
+  const signOut = useRef<HTMLButtonElement | null>(null);
+  const signingOut = useRef(false);
+  useLayoutEffect(() => {
+    if (signingOut.current) signOut.current?.focus();
+    signingOut.current = view.value === 'signing-out';
+  }, [view.value]);
 
   return (
     <div class="bar" role="region" aria-label={t.bar}>
@@ -100,7 +110,7 @@ function Bar({ editing, focus, preview, explain }: BarProps) {
       <button
         type="button"
         class="discard"
-        disabled={count === 0 || sending}
+        disabled={count === 0 || busy}
         onClick={() => {
           const dropped = draft.discard();
           // The page as built, which a Change's `before` may not be (V2).
@@ -131,11 +141,21 @@ function Bar({ editing, focus, preview, explain }: BarProps) {
           ref={visitorView}
           type="button"
           class="tool"
-          disabled={sending}
+          disabled={busy}
           onClick={() => (view.value = 'visitor')}
         >
           <EyeIcon />
           <span class="label">{t.visitorView}</span>
+        </button>
+        <button
+          ref={signOut}
+          type="button"
+          class="tool"
+          disabled={busy}
+          onClick={() => void editing.signingOut.signOut()}
+        >
+          <SignOutIcon />
+          <span class="label">{t.signOut}</span>
         </button>
       </span>
     </div>
@@ -183,6 +203,20 @@ function NotApplied({ state }: { readonly state: EditorState }) {
   );
 }
 
+/** Tells the Client that signing out did not work, until they close it. */
+function SignOutFailed({ editing }: Props) {
+  const { signingOut, state } = editing;
+  if (!signingOut.failed.value) return null;
+  return (
+    <div class="notice" role="alert">
+      <span>{state.t.signOutFailed}</span>
+      <button type="button" onClick={() => signingOut.closeFailed()}>
+        {state.t.dismiss}
+      </button>
+    </div>
+  );
+}
+
 function BackToEditing({
   state,
   focus,
@@ -220,6 +254,15 @@ function EyeIcon() {
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
       <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function SignOutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 4H5v16h5" />
+      <path d="M10 12h10m-4-4 4 4-4 4" />
     </svg>
   );
 }
