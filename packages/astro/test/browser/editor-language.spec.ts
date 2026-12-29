@@ -41,6 +41,7 @@ const languages = [
       'Publicar',
       'Vista de móvil',
       'Vista de visitante',
+      'Cerrar sesión',
     ],
     notice: ['1 cambio ya no se aplica', 'Entendido'],
     preview: 'Vista de móvil',
@@ -58,6 +59,7 @@ const languages = [
       'Publish',
       'Phone preview',
       'Visitor view',
+      'Sign out',
     ],
     notice: ['1 change no longer applies', 'OK'],
     preview: 'Phone preview',
@@ -102,7 +104,7 @@ for (const {
       await bar.getByRole('button', { name: preview }).click();
     }
 
-    await bar.getByRole('button', { name: barText.at(-1) }).click();
+    await bar.getByRole('button', { name: barText.at(-2) }).click();
     await expect(bar).toHaveCount(0);
 
     expect(await editorText(editor)).toEqual(visitorView);

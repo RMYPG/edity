@@ -121,6 +121,21 @@ export function loginUrl(back: string): string {
   return `${route}?${parameter}=${encodeURIComponent(back)}`;
 }
 
+type LogoutCall = paths['/_edity/api/auth/logout']['post'];
+
+/**
+ * Ends the session, and tells whether the server did (A2). It does with no
+ * session too, so it can be asked again. Never throws.
+ */
+export async function logout(): Promise<boolean> {
+  try {
+    const { response } = await api.POST('/_edity/api/auth/logout');
+    return response.status === (204 satisfies keyof LogoutCall['responses']);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * What `POST /_edity/api/publish` takes (P3): the page, and only the Draft's
  * Changes, each with its value before and after.
