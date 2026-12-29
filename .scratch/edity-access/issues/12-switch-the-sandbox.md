@@ -12,9 +12,9 @@ Move `edity-sandbox` from the role check to Edity's own permissions, in one chan
 
 ## Acceptance criteria
 
-- [ ] The Developer signs in, edits and publishes on the sandbox, and the Publish reaches Live
+- [x] The Developer signs in, edits and publishes on the sandbox, and the Publish reaches Live
 - [ ] A second account with no access is refused. With `edit` only, it can edit and not publish
-- [ ] Removing access, letting it end and pausing the Site each stop the next Publish
+- [x] Removing access, letting it end and pausing the Site each stop the next Publish
 - [ ] With the database stopped, the sandbox's page still serves and editing is refused
 - [ ] The validation and the page for adding a Site describe the new model, and no longer ask for a role or an organization for each customer
 - [ ] How to go back was tried or written down, and it gives nobody more access
@@ -32,3 +32,7 @@ The owner approves this deployment by name. The previous arrangement stays in pl
 - The first real sign-in, publish and command against the deployed database (tickets 08, 09 and 10), and the server's own network path to it (ticket 06).
 
 2026-12-28: From ticket 14: with the first account, sign in, sign out and reset a password from the internet, on a phone as well. None of it may ask for the Developer's code. The first Publish also shows that the role check, or what replaces it, still gets its answer.
+
+2026-12-29: The sandbox runs on Edity's own permissions. The Developer signed in, edited and published, and the Publish reached Live with an identifier in the commit and no name. A pause, an ended permission, a removed `publish` and removed access each stopped the next Publish, and the Draft stayed. With `edit` only, editing worked and publishing didn't, on the Developer's own account.
+
+Still to try: a second account, a stopped database, and signing out, which the Editor has no button for yet. A password reset worked from a phone. Going back in the browser after signing in leads to Zitadel's used-up page, which ends nowhere. A page to continue from fixes that.
