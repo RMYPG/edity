@@ -97,6 +97,18 @@ The first release brings this to `edity-sandbox`, run by the Developer through c
 
 An Administrator can manage people without being able to edit anything.
 
+**Organizations and several Sites** (decided on 2026-12-29)
+
+- An Organization stands for a business, an agency or one person working alone. It is never made for a Site: one Organization has as many Sites as it needs.
+- It is created once, when the Developer approves the first Site or collaboration of someone who has none yet, and is named after that business or person. Nobody fills in a form for it, and there is no button to create one.
+- A person who is only invited gets no Organization of their own.
+- The Developer approves every new Site. It joins the Organization that asked for it. A second Organization for the same people is made only when they ask, for example to keep two businesses apart.
+- A person with several Sites finds them in one list, "Your Sites", and signs in about once a day, not once per Site (ticket 17).
+- When someone is given access, "only this Site" is preselected. "All Sites" is a deliberate choice, says that new Sites are included, and shows who gains access to what before it is confirmed.
+- Someone can reach one Site through two Organizations, for example the Owner's and an agency's. Edity uses the Owner's when it allows the whole action, and otherwise the Collaborator's that does. It doesn't ask each time. It tells the person when the Organization they act for changes.
+- The email address is the name people sign in with, and no more than that. Changing it changes nobody's access.
+- For now an email is enough to reset a password. Ticket 16 asks for more, later.
+
 **The decision**
 
 - One module decides. Everything else asks it whether an Actor may do an action on a target, or which Sites an Actor may do an action on. Its answer says yes or no, a reason, and on behalf of which Organization.
@@ -158,4 +170,4 @@ An Administrator can manage people without being able to edit anything.
 - **Open questions.** Each has a default that the tickets assume: an invitation may be accepted with another account once an Administrator approves; Administrators may appoint others and give themselves Permissions; after a Handover the new Owner chooses who stays.
 - **Before the first real Client,** settle the address people sign in at, because passkeys are tied to it.
 - **Version two** changes when this is built: its requirement R5, trailers naming every contributor, becomes records in the database, and "any Client with the Site's role" in R4 and B1 becomes a Permission. H1's list of what the Hub reads gains the database.
-- After the first release is accepted, invitations get their own tickets here. Ticket 15, opening registration, goes with them.
+- After the first release is accepted, invitations get their own tickets here. Ticket 15, opening registration, goes with them. Tickets 17 and 18, for people and Organizations with several Sites, come before it.
