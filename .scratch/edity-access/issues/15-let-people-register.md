@@ -3,7 +3,7 @@
 Status: needs-triage
 Repo: RMYPG/platform, RMYPG/zitadel-reconciler
 Milestone: Invitations
-Blocked by: 12, 14
+Blocked by: 12, 14, 17
 Covers: stories 1, 5, 23 (see the [spec](../spec.md))
 
 ## What to build
