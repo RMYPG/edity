@@ -36,3 +36,5 @@ The owner approves this deployment by name. The previous arrangement stays in pl
 2026-12-29: The sandbox runs on Edity's own permissions. The Developer signed in, edited and published, and the Publish reached Live with an identifier in the commit and no name. A pause, an ended permission, a removed `publish` and removed access each stopped the next Publish, and the Draft stayed. With `edit` only, editing worked and publishing didn't, on the Developer's own account.
 
 Still to try: a second account, a stopped database, and signing out, which the Editor has no button for yet. A password reset worked from a phone. Going back in the browser after signing in leads to Zitadel's used-up page, which ends nowhere. A page to continue from fixes that.
+
+2026-12-29, later: A fresh sign-in on a phone with the new password reached the Editor.
