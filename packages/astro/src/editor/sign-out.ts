@@ -1,6 +1,6 @@
 // Signing out from the Editor. The server ends the session, and the page
 // loads again as a visitor's. The Draft stays in the browser (P2), and the
-// Client is told so, or that it can't, before they go.
+// Client is told so, or that it isn't there, before they go.
 import { signal, type ReadonlySignal } from '@preact/signals';
 import { logout } from './api.js';
 import type { DraftStore } from './draft-store.js';
@@ -23,7 +23,10 @@ export function startSigningOut(
 ): SigningOut {
   const failed = signal(false);
 
-  /** Whether the browser holds the Draft, which its storage may refuse. */
+  /**
+   * Whether the browser holds this very Draft. Its storage may have refused
+   * it, and another tab of the page may have put its own in its place.
+   */
   function kept(): boolean {
     const changes = [...draft.changes.peek().values()];
     return JSON.stringify(store?.load()) === JSON.stringify(changes);

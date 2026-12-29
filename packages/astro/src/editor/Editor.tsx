@@ -1,5 +1,5 @@
 import { useSignal, type Signal } from '@preact/signals';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { Counters } from './Counters.js';
 import { ListControls } from './ListControls.js';
 import { Preview, PreviewToggle } from './Preview.js';
@@ -87,6 +87,14 @@ function Bar({ editing, focus, preview, explain }: BarProps) {
   // Kept focusable, so that a tap or Enter on it says why.
   const refused = noPublishing !== undefined;
   const visitorView = useFocusOnMount(focus);
+  // Disabled while it works, the button lost the focus: it gets it back when
+  // the Client is still here. A layout effect sees every view, however short.
+  const signOut = useRef<HTMLButtonElement | null>(null);
+  const signingOut = useRef(false);
+  useLayoutEffect(() => {
+    if (signingOut.current) signOut.current?.focus();
+    signingOut.current = view.value === 'signing-out';
+  }, [view.value]);
 
   return (
     <div class="bar" role="region" aria-label={t.bar}>
@@ -140,6 +148,7 @@ function Bar({ editing, focus, preview, explain }: BarProps) {
           <span class="label">{t.visitorView}</span>
         </button>
         <button
+          ref={signOut}
           type="button"
           class="tool"
           disabled={busy}
@@ -194,7 +203,7 @@ function NotApplied({ state }: { readonly state: EditorState }) {
   );
 }
 
-/** Tells the Client that they are still signed in, until they close it. */
+/** Tells the Client that signing out did not work, until they close it. */
 function SignOutFailed({ editing }: Props) {
   const { signingOut, state } = editing;
   if (!signingOut.failed.value) return null;

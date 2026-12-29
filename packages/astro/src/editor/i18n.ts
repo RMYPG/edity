@@ -23,7 +23,8 @@ export interface Messages {
   readonly signOut: string;
   /**
    * Asks a Client with `count` Changes not yet published whether to sign out.
-   * `kept` when the browser holds them, so they are there on return.
+   * `kept` when the browser holds them for now. Why it doesn't, or for how
+   * long it will, is more than the Editor knows.
    */
   signOutWithDraft(count: number, kept: boolean): string;
   readonly signOutFailed: string;
@@ -80,8 +81,8 @@ const messages: Readonly<Record<Locale, Messages>> = {
       const one = count === 1;
       return `${one ? 'Tienes 1 cambio' : `Tienes ${count} cambios`} sin publicar. ${
         kept
-          ? `${one ? 'Se queda guardado' : 'Se quedan guardados'} en este navegador para cuando vuelvas a entrar.`
-          : `Este navegador no puede ${one ? 'guardarlo y se perderá' : 'guardarlos y se perderán'}.`
+          ? `De momento ${one ? 'está guardado' : 'están guardados'} en este navegador.`
+          : `${one ? 'No está guardado en este navegador y se perderá' : 'No están guardados en este navegador y se perderán'}.`
       } ¿Quieres cerrar sesión?`;
     },
     signOutFailed: 'No se ha podido cerrar la sesión. Vuelve a intentarlo.',
@@ -138,8 +139,8 @@ const messages: Readonly<Record<Locale, Messages>> = {
       const one = count === 1;
       return `You have ${one ? '1 change' : `${count} changes`} you haven't published. ${
         kept
-          ? `${one ? 'It stays' : 'They stay'} saved in this browser for when you sign in again.`
-          : `This browser can't save ${one ? 'it, so it' : 'them, so they'} will be lost.`
+          ? `For now, ${one ? 'it is' : 'they are'} saved in this browser.`
+          : `${one ? 'It is' : 'They are'} not saved in this browser and will be lost.`
       } Sign out?`;
     },
     signOutFailed: "Signing out didn't work. Try again.",
