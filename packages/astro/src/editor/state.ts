@@ -17,15 +17,16 @@ import {
 } from './i18n.js';
 import type { Lists } from './lists.js';
 import type { Publishing } from './publishing.js';
+import type { SigningOut } from './sign-out.js';
 import type { Limits } from './watch-limits.js';
 
 /**
  * How the Editor shows the page: `edit` with every Editor control, `visitor`
- * with none of them (P7), only a way back, or `publishing` with the bar
- * while the Draft is on its way to the server, when nothing on the page can
- * change.
+ * with none of them (P7), only a way back. `publishing`, while the Draft is on
+ * its way to the server, and `signing-out` have the bar, and nothing on the
+ * page can change.
  */
-export type View = 'edit' | 'visitor' | 'publishing';
+export type View = 'edit' | 'visitor' | 'publishing' | 'signing-out';
 
 /** Everything the Editor knows while a Client edits a page. */
 export interface EditorState {
@@ -70,7 +71,7 @@ export interface EditorState {
 
 /**
  * The Editor at work on a page: its state, the page's Fields, Lists and
- * Limits, as it edits and checks them, and its Publishes.
+ * Limits, as it edits and checks them, its Publishes, and its way out.
  */
 export interface Editing {
   readonly state: EditorState;
@@ -78,6 +79,7 @@ export interface Editing {
   readonly lists: Lists;
   readonly limits: Limits;
   readonly publishing: Publishing;
+  readonly signingOut: SigningOut;
 }
 
 export interface EditorStateOptions {
@@ -112,7 +114,7 @@ export function createEditorState({
     publishDisabled: computed(
       () =>
         session.noPublishing !== undefined ||
-        view.value === 'publishing' ||
+        view.value !== 'edit' ||
         draft.count.value === 0 ||
         overLimit.value ||
         (page !== undefined &&

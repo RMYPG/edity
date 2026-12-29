@@ -22,6 +22,7 @@ import { startPublishing } from './publishing.js';
 import { restoreDraft } from './show-draft.js';
 import { chooseLocale, messagesFor } from './i18n.js';
 import { Refused } from './Refused.js';
+import { startSigningOut } from './sign-out.js';
 import { createEditorState, type Editing } from './state.js';
 import { watchLimits } from './watch-limits.js';
 
@@ -80,6 +81,7 @@ async function start(): Promise<void> {
             loginReturn: loginReturnStore(result.session.site),
           },
         ),
+        signingOut: startSigningOut(state, store),
       };
       if (store !== undefined) {
         restore(editing, store, kept.length - changes.length);

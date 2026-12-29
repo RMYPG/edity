@@ -311,8 +311,11 @@ svg {
 /* On a phone the Client's badge goes and the tools keep only their icons,
    but screen readers still get their text. */
 @media (max-width: 560px) {
+  /* Its buttons don't all fit on the narrowest phones, so it scrolls. */
   .bar {
     gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   /* Only the current step fits. */
