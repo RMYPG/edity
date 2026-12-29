@@ -1,6 +1,6 @@
 {
   "name": "@edity/core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Field definitions and Draft validation for Edity, the inline editor for Astro Sites.",
   "license": "MPL-2.0",
   "repository": {
