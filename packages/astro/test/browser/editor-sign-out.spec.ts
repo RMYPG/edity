@@ -1,6 +1,7 @@
 // Signing out from the Editor (A2). edity-server is mocked with page.route().
 import type { BrowserContext, Page } from '@playwright/test';
 import {
+  ana,
   editAll,
   expect,
   field,
@@ -80,7 +81,7 @@ test('signing out leaves the page as a visitor sees it, and loads no Editor agai
   expect(asked).toEqual([]);
 });
 
-test('with a Draft, the Client is told that it stays, and it is there when they are back', async ({
+test('with a Draft, the Client is told that it is saved, and it is there when they are back', async ({
   page,
   context,
   signIn,
@@ -100,7 +101,7 @@ test('with a Draft, the Client is told that it stays, and it is there when they 
   await expect(editor).toHaveCount(0);
   await expect(field(page, 'hero.title').first()).toHaveText(title);
   expect(asked).toEqual([
-    'Tienes 1 cambio sin publicar. Se queda guardado en este navegador para cuando vuelvas a entrar. ¿Quieres cerrar sesión?',
+    'Tienes 1 cambio sin publicar. De momento está guardado en este navegador. ¿Quieres cerrar sesión?',
   ]);
   expect(await keptDraft(page)).toEqual(draft);
 
@@ -149,7 +150,39 @@ test('when the browser cannot keep the Draft, the Client is told that it will be
   await bar.getByRole('button', signOutButton).click();
 
   expect(asked).toEqual([
-    'Tienes 1 cambio sin publicar. Este navegador no puede guardarlo y se perderá. ¿Quieres cerrar sesión?',
+    'Tienes 1 cambio sin publicar. No está guardado en este navegador y se perderá. ¿Quieres cerrar sesión?',
+  ]);
+  expect(calls.asked).toBe(0);
+});
+
+test('when another tab put its own Draft in its place, the Client is told that theirs will be lost', async ({
+  page,
+  context,
+  openEditor,
+  bar,
+}) => {
+  const calls = await mockLogout(page, context);
+  const asked = dialogs(page, false);
+  await openEditor();
+  await editAll(page, 'hero.title');
+  await page.keyboard.type('Otro título');
+  const other = await context.newPage();
+  await other.route('**/_edity/api/session', (route) =>
+    route.fulfill({ json: ana }),
+  );
+  await other.goto('/');
+  await expect(other.locator('edity-root').getByRole('region')).toBeVisible();
+  await editAll(other, 'hero.title');
+  await other.keyboard.type('El de la otra pestaña');
+  await expect
+    .poll(async () => (await keptDraft(page))?.[0]?.after)
+    .toBe('El de la otra pestaña');
+  await page.bringToFront();
+
+  await bar.getByRole('button', signOutButton).click();
+
+  expect(asked).toEqual([
+    'Tienes 1 cambio sin publicar. No está guardado en este navegador y se perderá. ¿Quieres cerrar sesión?',
   ]);
   expect(calls.asked).toBe(0);
 });
@@ -178,15 +211,47 @@ for (const status of [403, 503]) {
       'contenteditable',
       'plaintext-only',
     );
-    await alert.getByRole('button').click();
-    await expect(alert).toHaveCount(0);
+    // By keyboard, the Client is where they were.
+    await expect(bar.getByRole('button', signOutButton)).toBeFocused();
 
-    await mockLogout(page, context);
-    await bar.getByRole('button', signOutButton).click();
+    // What the last try came to goes as the next one starts.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const retried = await mockLogout(page, context, { held });
+    await page.keyboard.press('Enter');
+    await expect.poll(() => retried.asked).toBe(1);
+    await expect(alert).toHaveCount(0);
+    answer();
     await expect(editor).toHaveCount(0);
     expect(await keptDraft(page)).toEqual(draft);
   });
 }
+
+test('when the server does not answer, the Client is told after a while, and can close the notice', async ({
+  page,
+  context,
+  openEditor,
+  editor,
+  bar,
+}) => {
+  await page.clock.install();
+  const calls = await mockLogout(page, context, {
+    held: new Promise<void>(() => {}),
+  });
+  await openEditor();
+  await bar.getByRole('button', signOutButton).click();
+  await expect.poll(() => calls.asked).toBe(1);
+  await page.clock.fastForward(10_000);
+  await expect(bar.getByRole('button', signOutButton)).toBeDisabled();
+
+  await page.clock.fastForward(6_000);
+
+  const alert = editor.getByRole('alert');
+  await expect(alert).toContainText('No se ha podido cerrar la sesión.');
+  await expect(bar.getByRole('button', signOutButton)).toBeEnabled();
+  await alert.getByRole('button').click();
+  await expect(alert).toHaveCount(0);
+});
 
 test('nothing can be published or edited while the Client is being signed out', async ({
   page,
@@ -204,7 +269,12 @@ test('nothing can be published or edited while the Client is being signed out', 
 
   await bar.getByRole('button', signOutButton).click();
 
-  for (const name of ['Descartar', 'Publicar', 'Cerrar sesión']) {
+  for (const name of [
+    'Descartar',
+    'Publicar',
+    'Vista de visitante',
+    'Cerrar sesión',
+  ]) {
     await expect(bar.getByRole('button', { name })).toBeDisabled();
   }
   await expect(page.locator('[contenteditable]')).toHaveCount(0);
@@ -249,25 +319,54 @@ test('nobody can sign out while a Publish is on its way, and can once it is foll
   expect(asked).toEqual([]);
 });
 
-for (const width of [390, 360, 320]) {
-  test(`every button of the bar can be reached on a phone ${width} px wide`, async ({
-    page,
-    openEditor,
-    bar,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, 'only a phone is that narrow');
-    await page.setViewportSize({ width, height: 664 });
-    await openEditor();
-    const around = (await bar.boundingBox())!;
-    expect(around.x).toBeGreaterThanOrEqual(0);
-    expect(around.x + around.width).toBeLessThanOrEqual(width);
+for (const { locale, name } of [
+  { locale: 'es', name: 'Cerrar sesión' },
+  { locale: 'en', name: 'Sign out' },
+]) {
+  for (const width of [700, 600, 390, 360, 320]) {
+    test(`in a window ${width} px wide (${locale}), every button of the bar can be reached, and the count read`, async ({
+      page,
+      context,
+      openEditor,
+      bar,
+    }) => {
+      const calls = await mockLogout(page, context, { status: 503 });
+      await page.setViewportSize({ width, height: 664 });
+      await openEditor({
+        session: { ...ana, locale, name: 'María Fernanda de la Cruz' },
+      });
+      const around = (await bar.boundingBox())!;
+      expect(around.x).toBeGreaterThanOrEqual(0);
+      expect(around.x + around.width).toBeLessThanOrEqual(width);
 
-    for (const button of await bar.getByRole('button').all()) {
-      await button.scrollIntoViewIfNeeded();
-      const box = (await button.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(around.x);
-      expect(box.x + box.width).toBeLessThanOrEqual(around.x + around.width);
-    }
-  });
+      // Nothing covers the count, and none of it is cut.
+      const count = bar.getByRole('status');
+      expect(
+        await count.evaluate((element) => {
+          const text = document.createRange();
+          text.selectNodeContents(element);
+          const { left, right } = text.getBoundingClientRect();
+          const box = element.getBoundingClientRect();
+          const badge = element.parentElement!.querySelector('.avatar')!;
+          const { right: badgeEnd } = badge.getBoundingClientRect();
+          const badgeShows = innerWidth > 560;
+          return (
+            left >= box.left - 1 &&
+            right <= box.right + 1 &&
+            (!badgeShows || badgeEnd <= box.left)
+          );
+        }),
+      ).toBe(true);
+
+      for (const button of await bar.getByRole('button').all()) {
+        await button.scrollIntoViewIfNeeded();
+        const box = (await button.boundingBox())!;
+        // Browsers scroll by whole pixels.
+        expect(box.x).toBeGreaterThan(around.x - 1);
+        expect(box.x + box.width).toBeLessThan(around.x + around.width + 1);
+      }
+      await bar.getByRole('button', { name }).click();
+      await expect.poll(() => calls.asked).toBe(1);
+    });
+  }
 }

@@ -65,6 +65,9 @@
   max-width: calc(100% - 16px);
   margin: 0 auto;
   padding: 6px;
+  /* It scrolls when its buttons don't all fit. */
+  overflow-x: auto;
+  scrollbar-width: none;
   border-radius: 14px;
   background: var(--edity-surface);
   box-shadow: var(--edity-shadow);
@@ -74,7 +77,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  /* The name gives way first, and never the badge, which would cover the
+     Change count. */
+  min-width: 38px;
   padding: 0 6px 0 2px;
 }
 
@@ -311,11 +316,8 @@ svg {
 /* On a phone the Client's badge goes and the tools keep only their icons,
    but screen readers still get their text. */
 @media (max-width: 560px) {
-  /* Its buttons don't all fit on the narrowest phones, so it scrolls. */
   .bar {
     gap: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   /* Only the current step fits. */
@@ -336,6 +338,7 @@ svg {
   .tool .label {
     position: absolute;
     width: 1px;
+    min-width: 0;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
