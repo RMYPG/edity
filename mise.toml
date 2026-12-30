@@ -3,7 +3,7 @@
 "npm:pnpm" = "11.1.2"
 node = "24.22.1"
 # For the contracts/ Go module. The same version as edity-server.
-go = "1.27.2"
+go = "1.27.5"
 # Named by its GitHub repository: mise's own source for jactionlint asks
 # GitHub's API for its releases even when mise.lock holds the address, and a
 # Claude Code cloud session can't reach that API.
