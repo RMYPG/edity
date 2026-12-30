@@ -4,9 +4,18 @@
 node = "24.22.1"
 # For the contracts/ Go module. The same version as edity-server.
 go = "1.27.2"
-jactionlint = "2.3.0"
+# Named by its GitHub repository: mise's own source for jactionlint asks
+# GitHub's API for its releases even when mise.lock holds the address, and a
+# Claude Code cloud session can't reach that API.
+"github:jdx/jactionlint" = "2.3.0"
 # jactionlint checks workflow scripts with it.
 shellcheck = "0.11.0"
+
+[settings]
+# mise.lock is only for Claude Code cloud sessions, which can't ask GitHub's
+# API where a tool is (docs/agents/cloud-sessions.md). Read here, every install
+# would rewrite it.
+lockfile = false
 
 [env]
 # Use the Go pinned above, and fail rather than download another toolchain.
@@ -247,6 +256,27 @@ if [ "${usage_check:-false}" = true ]; then check=(--check); fi
 node packages/astro/api/generate.ts "${check[@]}"
 '''
 
+[tasks.lock]
+description = "Write mise.lock again, after changing a version in [tools]"
+run = "MISE_LOCKFILE=true mise lock --platform linux-x64"
+
+[tasks."lock:check"]
+description = "Check that mise.lock holds every tool pinned here, so that a Claude Code cloud session can install them without GitHub's API"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+# With nothing installed, locked mode has to find every tool in mise.lock.
+data=$(mktemp -d)
+trap 'rm -rf "$data"' EXIT
+# Only this file's tools: not those of the user's own configuration, nor of a
+# checkout this one is a worktree inside.
+if ! MISE_DATA_DIR="$data" MISE_CONFIG_DIR="$data" MISE_CEILING_PATHS="$(dirname "$MISE_PROJECT_ROOT")" \
+  MISE_LOCKFILE=true MISE_LOCKED=true mise install --dry-run; then
+  echo "mise.lock is behind mise.toml: run \`mise run lock\` and commit mise.lock" >&2
+  exit 1
+fi
+'''
+
 [tasks.ci]
 description = "Run every check CI runs"
 depends = [
@@ -257,4 +287,5 @@ depends = [
   "test",
   "test:browser",
   "check:packages",
+  "lock:check",
 ]
