@@ -14,7 +14,7 @@ This is what keeps people from giving themselves someone else's email address, w
 
 ## Acceptance criteria
 
-- [ ] Signing in, signing out and resetting a password work from the internet
+- [x] Signing in, signing out and resetting a password work from the internet
 - [x] With a valid token of their own, a person can't change their address or username from the internet
 - [x] The console, the management APIs and the older login don't answer the public
 - [x] The Developer can still use the console, and there is a tried way back in if that access breaks
@@ -33,3 +33,5 @@ The console calls the APIs from the browser, so try the Developer's access befor
 2026-12-26: The Developer chose to keep the console on its address, behind a second check in front of it, and to keep that easy to undo. The design and a trial that closes nothing are built and wait for their last review.
 
 2026-12-28: Closed, on the Developer's word. The console asks for a code sent to the Developer before Zitadel's own sign-in, and everything that isn't on the list answers "not found". The way back in was tried before closing. A sign-in still starts from the internet as before, and the Developer signed in to the console. Signing in, signing out and resetting a password as a Person need an account, so ticket 12 tries them.
+
+2026-12-30: The Developer signed in and reset their password from the internet, on a phone and on a computer, and signing out works. On the phone none of it asked for the Developer's code.
