@@ -1,6 +1,6 @@
 # 12. Switch the sandbox to the new model
 
-Status: ready-for-agent
+Status: resolved
 Repo: RMYPG/platform
 Milestone: First release
 Blocked by: 05, 06, 08, 10, 11, 14
@@ -13,11 +13,11 @@ Move `edity-sandbox` from the role check to Edity's own permissions, in one chan
 ## Acceptance criteria
 
 - [x] The Developer signs in, edits and publishes on the sandbox, and the Publish reaches Live
-- [ ] A second account with no access is refused. With `edit` only, it can edit and not publish
+- [x] A second account with no access is refused. With `edit` only, it can edit and not publish
 - [x] Removing access, letting it end and pausing the Site each stop the next Publish
-- [ ] With the database stopped, the sandbox's page still serves and editing is refused
-- [ ] The validation and the page for adding a Site describe the new model, and no longer ask for a role or an organization for each customer
-- [ ] How to go back was tried or written down, and it gives nobody more access
+- [x] With the database stopped, the sandbox's page still serves and editing is refused
+- [x] The validation and the page for adding a Site describe the new model, and no longer ask for a role or an organization for each customer
+- [x] How to go back was tried or written down, and it gives nobody more access
 
 ## Notes
 
@@ -42,3 +42,12 @@ Still to try: a second account, a stopped database, and signing out, which the E
 2026-12-30: The Editor has a "Sign out" button. It ends the session, and the Editor stays away after a reload. The page to continue from works too: the Developer signed in, went back, signed in again, and reached it instead of a dead end. Going back still shows Zitadel's used-up page first, which is [ticket 19](19-sign-in-on-our-own-pages.md).
 
 Still to try: a second account and a stopped database.
+
+2026-12-30, later: The last two checks ran on a private copy of the whole system instead of the sandbox, so that nobody has to stop its database: `mise run stack:test` in RMYPG/edity-server, from [#23](https://github.com/RMYPG/edity-server/pull/23). They passed in Chromium, Firefox, WebKit and WebKit as an iPhone.
+
+- An account with no access is refused, told that it has no Sites yet, and gets no session. With `edit` only, it edits and can't publish. An account of another Zitadel organization is refused too.
+- With the database stopped, the page serves, and nobody can sign in, open the Editor or publish. An Editor that was open already stays open and takes typing, but its Publish is refused. When the database is back, all of it works again without a restart.
+
+The way back is written down and gives editing back to nobody. The validation and the page for adding a Site describe the new model.
+
+Resolved with the Developer's acceptance of the first release.
