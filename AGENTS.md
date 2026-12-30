@@ -2,11 +2,19 @@
 
 ## Tooling
 
-Every development tool is declared in `mise.toml` and run through mise (`mise install`, then `mise exec` or `mise run`). Add a tool to `mise.toml`, pinned, before using it.
+Every development tool is declared in `mise.toml` and run through mise (`mise install`, then `mise exec` or `mise run`). Add a tool to `mise.toml`, pinned, before using it, and commit `mise.lock` and `.mise/`, which `mise install` then writes again.
 
 `mise run ci` runs every check CI runs.
 
 Inside the workspace, tsc and Vitest resolve `@edity/*` imports to each package's `src/` through the `@edity/source` export condition. Anything else (Node, an Astro build) reads `dist/`, so run `mise run build` first.
+
+## Workspace
+
+Edity is three repositories: this one, `edity-server` and `edity-sandbox`. Before a change that crosses from one to another, or that needs the cluster, a secret or a deployment, read `docs/agents/workspace.md`.
+
+## Cloud sessions
+
+When `CLAUDE_CODE_REMOTE` is `true`, read `docs/agents/cloud-sessions.md` before anything else.
 
 ## Releasing
 
