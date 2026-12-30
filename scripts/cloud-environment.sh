@@ -34,6 +34,14 @@ with open(path + ".new", "w") as file:
 os.replace(path + ".new", path)
 PY
 
+# Claude Code reads this file when a session starts, before any repository's
+# instructions: a session on several repositories starts in the folder above
+# them, where none of theirs is read yet, and a session without edity has no
+# copy of the rules at all.
+cat >"$HOME/.claude/CLAUDE.md" <<'MD'
+This is a Claude Code cloud session of the Edity environment. Before anything else, read `docs/agents/cloud-sessions.md` in this session's clone of `RMYPG/edity`, and follow it. If the session has no clone of `RMYPG/edity`, do nothing else: tell the owner that every session of this environment attaches it.
+MD
+
 # mise, which installs every tool of the three repositories. It comes from
 # npm's registry, which the environment's package managers setting allows,
 # with the checksum the registry published for it. Keep the version on the one

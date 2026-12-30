@@ -10,19 +10,20 @@ Edity is built in three repositories of `RMYPG`, checked out side by side:
 
 ## One repository per session
 
-A session writes in the repository it started in. The other two are there to read, and to pass to a task that takes a checkout's path, such as `mise run record:prettier <edity>` in `edity-server`. On the owner's machine they are main checkouts that other sessions share, so a change there belongs to a session of that repository, in a worktree of its own.
+On the owner's machine, a session writes in the repository it started in. The other two are there to read, and to pass to a task that takes a checkout's path, such as `mise run record:prettier <edity>` in `edity-server`. They are main checkouts that other sessions share, so a change there belongs to a session of that repository, in a worktree of its own.
+
+In a cloud session each clone is the session's own, so one session may change more than one, with a pull request in each.
 
 ## A change that crosses repositories
 
 Each thing two repositories share has one owner. Change it there first, get that merged, then take it in the other, as its own pull request:
 
-| Shared                                                  | Owner          | The other takes it by                                                                                   |
-| ------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------- |
-| The HTTP API, `api/openapi.yaml`                        | `edity-server` | `mise run api:pin <commit>` here, with a commit of its `main`                                           |
-| The contracts, `contracts/`                             | `edity`        | A `contracts/vX.Y.Z` tag, which `edity-server`'s `go.mod` pins                                          |
-| The approved tables, `.scratch/edity-access/tables.sql` | `edity`        | A copy in `edity-server`, `internal/database/testdata/tables.sql`                                       |
-| How a content file is formatted                         | `edity-server` | `serverPrettier` in `packages/astro/src/prettier.ts`: follow "Content files and Prettier" in its README |
-| `@edity/core` and `@edity/astro`                        | `edity`        | A release on npm, which `edity-sandbox`'s `package.json` takes                                          |
+| Shared                           | Owner          | The other takes it by                                                                                   |
+| -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------- |
+| The HTTP API, `api/openapi.yaml` | `edity-server` | `mise run api:pin <commit>` here, with a commit of its `main`                                           |
+| The contracts, `contracts/`      | `edity`        | A `contracts/vX.Y.Z` tag, which `edity-server`'s `go.mod` pins                                          |
+| How a content file is formatted  | `edity-server` | `serverPrettier` in `packages/astro/src/prettier.ts`: follow "Content files and Prettier" in its README |
+| `@edity/core` and `@edity/astro` | `edity`        | A release on npm, which `edity-sandbox`'s `package.json` takes                                          |
 
 ## Where Edity ends
 
